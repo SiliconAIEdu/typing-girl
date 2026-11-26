@@ -1,0 +1,31 @@
+spring:
+  profiles:
+    default: local
+  config:
+    import:
+      - classpath:bootstrap-local.yml
+      - classpath:bootstrap-test.yml
+  application:
+    name: typing-girl-service
+  session:
+    store-type: redis
+    redis:
+      namespace: typing-girl:token
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/*.xml
+  global-config:
+    #数据库相关配置
+    db-config:
+      id-type: assign_id
+  configuration:
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+server:
+  port: 19379
+  servlet:
+    context-path: /typing-girl
+
+springdoc:
+  group-configs:
+    - group: typing-girl
+      packages-to-scan: com.lab.controller
+

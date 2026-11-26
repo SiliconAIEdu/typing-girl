@@ -1,0 +1,22 @@
+# 测试环境
+spring:
+  config:
+    activate:
+      on-profile: test
+    import:
+      - nacos:boot-demo-two.yaml
+  cloud:
+    nacos:
+      username: nacos
+      password: "${NACOS_PASSWORD}"
+      discovery:
+        enabled: true
+        server-addr: 10.4.0.16:8848
+        namespace: test
+        register-enabled: true
+      config:
+        enabled: true
+        server-addr: 10.4.0.16:8848
+        namespace: test
+        group: DEFAULT_GROUP
+        file-extension: yaml

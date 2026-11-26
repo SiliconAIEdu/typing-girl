@@ -1,0 +1,22 @@
+# 本地环境
+spring:
+  config:
+    activate:
+      on-profile: local
+    import:
+      - nacos:boot-demo-two.yaml
+  cloud:
+    nacos:
+      username: nacos
+      password: "${NACOS_PASSWORD}"
+      discovery:
+        enabled: true
+        server-addr: 43.172.77.208:8848
+        namespace: local
+        register-enabled: true
+      config:
+        enabled: true
+        server-addr: 43.172.77.208:8848
+        namespace: local
+        group: DEFAULT_GROUP
+        file-extension: yaml
