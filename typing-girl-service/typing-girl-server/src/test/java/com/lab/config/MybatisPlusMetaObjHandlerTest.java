@@ -1,7 +1,7 @@
 package com.lab.config;
 
 import com.lab.base.entity.BaseEntity;
-import com.lab.util.UserUtils;
+import com.lab.constant.LoginConstants;
 import org.apache.ibatis.reflection.MetaObject;
 import org.apache.ibatis.reflection.SystemMetaObject;
 import org.junit.jupiter.api.Test;
@@ -25,13 +25,13 @@ class MybatisPlusMetaObjHandlerTest {
         MockHttpServletRequest request = new MockHttpServletRequest();
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
         try {
-            UserUtils.bindAuthenticatedUser(request, 7L);
+            request.setAttribute(LoginConstants.PLAYER_ID, 7L);
             handler.insertFill(metaObject);
             LocalDateTime created = entity.getCreatedTime();
             assertNotNull(created);
             assertEquals(created, entity.getUpdatedTime());
             assertEquals(7L, entity.getUpdatedBy());
-            UserUtils.bindAuthenticatedUser(request, 9L);
+            request.setAttribute(LoginConstants.PLAYER_ID, 9L);
             handler.updateFill(metaObject);
             assertEquals(7L, entity.getCreatedBy());
             assertEquals(created, entity.getCreatedTime());

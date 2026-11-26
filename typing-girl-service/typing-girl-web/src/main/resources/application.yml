@@ -7,10 +7,6 @@ spring:
       - classpath:bootstrap-test.yml
   application:
     name: typing-girl
-  session:
-    store-type: redis
-    redis:
-      namespace: typing-girl:token
 mybatis-plus:
   mapper-locations: classpath*:/mapper/*.xml
   global-config:

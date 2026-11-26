@@ -1,5 +1,6 @@
 package com.lab.util;
 
+import com.lab.constant.LoginConstants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -17,16 +18,12 @@ class UserUtilsTest {
     }
 
     @Test
-    void readsOnlyAuthenticatedSession() {
+    void readsVerifiedRequestIdentity() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
         assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ResponseStatusException.class, UserUtils::getCurrentUserId).getStatus());
-        assertNull(request.getSession(false));
-        String previous = request.getSession().getId();
-        UserUtils.bindAuthenticatedUser(request, 42L);
-        assertNotEquals(previous, request.getSession().getId());
+        request.setAttribute(LoginConstants.PLAYER_ID, 42L);
         assertEquals(42L, UserUtils.getCurrentUserId());
-        request.getSession().invalidate();
-        assertThrows(ResponseStatusException.class, UserUtils::getCurrentUserId);
+        assertNull(request.getSession(false));
     }
 }
