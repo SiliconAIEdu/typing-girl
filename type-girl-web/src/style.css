@@ -3334,9 +3334,60 @@ td small {
   }
 }
 
-.account-panel { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
-.account-panel form { width: min(100%, 360px); background: white; border: 1px solid #e6dce1; border-radius: 20px; padding: 32px; }
-.account-panel label { display: grid; gap: 6px; margin: 16px 0; }
-.account-panel input, .account-panel button { font: inherit; padding: 10px 14px; border: 1px solid #cec1ca; border-radius: 8px; }
-.account-panel button { width: 100%; background: #695470; color: white; }
-.account-panel [role=alert] { color: #933b49; }
+
+.account-panel {
+  position: relative; min-height: 100svh; color: #534153;
+  background: #f3e5e6 url('../public/art/login-room.webp') center / cover no-repeat;
+}
+.login-brand { position: absolute; top: 4.85%; left: 3.35%; display: flex; align-items: center; gap: .6vw; font-size: clamp(18px,1.3vw,26px); font-weight: 600; letter-spacing: -.045em; }
+.login-brand img { width: clamp(36px,2.85vw,58px); }
+.account-form { position: absolute; left: 16.74%; top: 31.4%; width: clamp(260px,16.2vw,360px); }
+.account-form h1 { font: 600 clamp(28px,1.9vw,42px)/1.25 var(--font); letter-spacing: .015em; margin-bottom: 2.6vh; }
+.account-form label { display: block; font-size: clamp(13px,.81vw,18px); font-weight: 600; margin-bottom: .55vh; }
+.login-field { display: flex; align-items: center; height: clamp(36px,4.05vh,50px); padding-inline: .92vw; gap: .92vw; border: 1.5px solid #bdaab7; border-radius: .65vw; background: #fff8fa44; }
+.login-field:focus-within { outline: 2px solid #a36884; outline-offset: 2px; }
+.login-field input { flex: 1; min-width: 0; border: 0; background: transparent; color: inherit; outline: none; font-size: clamp(13px,.82vw,18px); height: 100%; }
+.login-field input::placeholder { color: #857582; }
+.login-field img { width: clamp(16px,1.05vw,22px); opacity: .65; }
+.login-eye { display: grid; place-items: center; min-width: 40px; height: 100%; margin-right: -10px; }
+.login-field + label { margin-top: 2.2vh; }
+.account-form [type=submit] { width: 100%; height: clamp(38px,4.12vh,52px); margin-top: 3.25vh; background: #b4698a; color: white; border-radius: .65vw; font-weight: 650; font-size: clamp(15px,.98vw,20px); }
+.account-form [type=submit]:hover { background: #a65e7f; }
+.account-form [role=alert] { margin-top: 8px; color: #822c4d; }
+@media (max-width: 680px) {
+  .account-panel { min-height: max(620px,100svh); background-position: 65% center; background-size: cover; }
+  .login-brand { top: 20px; left: 5%; gap: 10px; }
+  .account-form { position: relative; top: auto; left: auto; margin: 0 auto; margin-left: 6%; padding: max(29svh,160px) 0 30px; width: min(74%,310px); }
+  .account-form h1 { margin-bottom: 18px; }
+  .login-field { padding-inline: 15px; gap: 12px; background: #fff7f9df; border-radius: 10px; }
+  .login-field + label { margin-top: 16px; }
+  .account-form [type=submit] { margin-top: 24px; border-radius: 10px; }
+}
+
+.top-actions .sound-button { display: grid; place-items: center; width: 36px; height: 40px; }
+.sound-button img { width: 20px; opacity: .66; }
+.sound-button[aria-pressed=false] img { opacity: .38; }
+.player-identity { display: inline-flex; align-items: center; gap: 10px; color: #514653; font-weight: 600; }
+.player-identity img { width: 35px; height: 35px; border-radius: 50%; }
+.player-identity > span { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-identity::after { content: ''; height: 19px; width: 1px; background: var(--line); margin-inline: 6px; }
+.player-logout { border: 1px solid #d8cdd4; border-radius: 999px; padding: 5px 17px; background: var(--paper); }
+.player-logout:hover { background: var(--rose); }
+@media (max-width: 680px) {
+  .topbar .breadcrumb { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+  .top-actions { flex-shrink: 0; }
+  .player-identity { gap: 5px; }
+  .player-identity > span { max-width: 11ch; }
+  .player-identity img { width: 28px; height: 28px; }
+  .player-identity::after { margin-inline: 2px; }
+  .player-logout { padding-inline: 10px; }
+}
+main.account-panel { max-width: none; width: 100%; padding: 0; margin: 0; }
+
+@media (max-width: 680px) {
+  .topbar { gap: 6px; }
+  .topbar .breadcrumb { flex: 1; }
+  .topbar .top-actions { gap: 5px; }
+  .account-form input { font-size: 16px; }
+  .login-field, .account-form [type=submit] { min-height: 44px; }
+}

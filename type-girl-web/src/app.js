@@ -1,3 +1,4 @@
+import { apiRequest } from './account.js';
 import { keyInfo, handsMarkup, fingerNames, fingerColors, fingerForKey } from './fingering.js';
 import { createVoice, letterToSpeech } from './voice.js';
 import { createSfx } from './sfx.js';
@@ -27,8 +28,6 @@ import {
   gateOpen,
   passed,
   hintShare,
-  complete,
-  draw,
   parseProgress,
   encodeProgress,
   decodeProgress,
@@ -72,13 +71,25 @@ let p = fresh(),
   modal = null,
   packStage = 'closed',
   packTimer = null,
+  packBusy = false,
   composing = false;
-try {
-  const raw = localStorage.getItem(STORAGE);
-  if (raw) p = parseProgress(raw);
-} catch {
-  saveWarning = '暂时无法读取成长记录。原有存档没有被覆盖，请先导出备份或检查浏览器设置。';
+const DEVICE_KEY = STORAGE + ':device';
+const PENDING_RUN = STORAGE + ':pending-run';
+const PENDING_PACK = STORAGE + ':pending-pack';
+const cloud = (action = '', body) => apiRequest('/typing-girl/api/progress' + action, localStorage.getItem('token'), body);
+function applyCloud(snapshot) {
+  const { companion, ...progress } = snapshot;
+  p = { ...p, ...progress, settings: { ...p.settings, companion } };
 }
+try {
+  const local = JSON.parse(localStorage.getItem(DEVICE_KEY) || localStorage.getItem(STORAGE) || '{}');
+  p.settings = { ...p.settings, ...local.settings };
+  p.onboarded = !!local.onboarded;
+  p.attempts = local.attempts || {};
+} catch {
+  saveWarning = '无法读取本机设置。';
+}
+applyCloud(await cloud());
 if (!p.settings.heartVoiceVersion) p.settings = { ...p.settings, voice: 'heart', heartVoiceVersion: 1 };
 try {
   const raw = JSON.parse(localStorage.getItem(STORAGE + ':session'));
@@ -93,7 +104,7 @@ try {
 } catch {}
 function save(next) {
   try {
-    localStorage.setItem(STORAGE, JSON.stringify(next));
+    localStorage.setItem(DEVICE_KEY, JSON.stringify({ settings: next.settings, onboarded: next.onboarded, attempts: next.attempts }));
     p = next;
     saveWarning = '';
     return true;
@@ -356,25 +367,40 @@ function finish() {
   };
   r.hints = hintShare(r) > 0.2;
   sfx('finish');
-  const completed = complete(p, r);
-  result = {
-    ...r,
-    ...completed,
-    quiz: s.tasks.at(-1).question || null,
-    quizDone: false,
-    saved: save(completed.progress),
-  };
-  if (result.saved) clearDraft();
-  render();
-  window.scrollTo(0, 0);
+  const pending = { record: r, quiz: s.tasks.at(-1).question || null };
+  try {
+    localStorage.setItem(PENDING_RUN, JSON.stringify(pending));
+  } catch {
+    toast('本机暂时无法保存重试凭据，请保留页面直到结算完成。');
+  }
+  draft();
+  settleRun(pending);
 }
-function retrySave() {
-  if (!result) return;
-  if (save(result.progress)) {
+let settling = false;
+async function settleRun(pending) {
+  if (settling) return;
+  settling = true;
+  const r = pending.record;
+  result = { ...r, progress: p, reward: 0, breakdown: [], quiz: pending.quiz, saved: false };
+  try {
+    const { runId, lessonId, correct, mistakes, seconds, hintedKeys, physical, errors, bestCombo, storyTitle } = r;
+    const { progress, award } = await cloud('/runs', { runId, lessonId, correct, mistakes, seconds, hintedKeys, physical, errors, bestCombo, storyTitle });
+    applyCloud(progress);
+    result.progress = p;
+    result.breakdown = [['完成练习', award.base], ['准确率达到 90%', award.accuracy], ['第一次完成', award.first], ['今天完成三课', award.daily]].filter(([, n]) => n > 0);
+    result.reward = result.breakdown.reduce((sum, [, n]) => sum + n, 0);
     result.saved = true;
+    localStorage.removeItem(PENDING_RUN);
     clearDraft();
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    settling = false;
     render();
   }
+}
+function retrySave() {
+  if (result && !result.saved) settleRun({ record: result, quiz: result.quiz });
 }
 function header(eyebrow, title, desc, extra = '') {
   return `<div class="page-heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${desc}</p></div>${extra}</div>`;
@@ -385,7 +411,7 @@ function button(label, action, extra = '', cls = 'primary') {
 const art = (card, extra = '') =>
   `<div class="card-art ${extra}" role="img" aria-label="${esc(card.name)} 小猫插画" style="background-image:url('./public/art/tier-${card.tier}.webp');background-position:${(card.index % 3) * 50}% ${(Math.floor(card.index / 3) * 100) / 3}%"></div>`;
 function shell(body) {
-  return `<aside class="sidebar"><a class="brand" href="#home" data-action="nav" data-view="home"><img src="./public/favicon.svg" alt=""><span>Luna <i>&</i> Keys<small>A LITTLE EVERYDAY MAGIC</small></span></a><div class="nav-caption">YOUR LITTLE WORLD</div><nav>${nav.map(([id, title, sub]) => `<button data-action="nav" data-view="${id}" class="nav-item ${view === id || (view === 'session' && ((lesson()?.kind === 'english' && id === 'english') || (lesson()?.kind === 'chinese' && id === 'chinese') || (!['english', 'chinese'].includes(lesson()?.kind) && id === 'keys'))) ? 'active' : ''}"><span class="nav-icon">${icons[id]}</span><span>${title}<small>${sub}</small></span></button>`).join('')}</nav><div class="sidebar-note"><span>✧</span><h3>Little steps count.</h3><p>今天的一点点，<br>也值得好好收藏。</p></div><div class="sidebar-bottom">MADE FOR YOUR OWN PACE</div></aside><div class="main"><header class="topbar"><button class="mobile-menu" data-action="menu" aria-label="打开导航">☰</button><span class="breadcrumb">${view === 'session' ? '练习中' : nav.find(n => n[0] === view)?.[1] || '我的小天地'} <span> / ${view === 'session' ? '和 Luna 一起练习' : '每一小步，都算数'}</span></span><div class="top-actions"><button class="diamond-pill" data-action="nav" data-view="packs" aria-label="${p.diamonds} 钻石，查看卡包"><span>◇</span> ${p.diamonds}</button><button class="sound-button" data-action="sound" aria-label="${p.settings.sound ? '关闭' : '开启'}朗读">${p.settings.sound ? '♫' : '♪'}</button><button type="button" data-logout title="退出当前账号">${esc(playerName)} · 退出</button></div></header>${saveWarning ? `<div class="save-warning" role="alert">${esc(saveWarning)}</div>` : ''}<main>${body}</main><footer>A little practice. A little magic. <span>Luna & Keys</span></footer></div>`;
+  return `<aside class="sidebar"><a class="brand" href="#home" data-action="nav" data-view="home"><img src="./public/favicon.svg" alt=""><span>Luna <i>&</i> Keys<small>A LITTLE EVERYDAY MAGIC</small></span></a><div class="nav-caption">YOUR LITTLE WORLD</div><nav>${nav.map(([id, title, sub]) => `<button data-action="nav" data-view="${id}" class="nav-item ${view === id || (view === 'session' && ((lesson()?.kind === 'english' && id === 'english') || (lesson()?.kind === 'chinese' && id === 'chinese') || (!['english', 'chinese'].includes(lesson()?.kind) && id === 'keys'))) ? 'active' : ''}"><span class="nav-icon">${icons[id]}</span><span>${title}<small>${sub}</small></span></button>`).join('')}</nav><div class="sidebar-note"><span>✧</span><h3>Little steps count.</h3><p>今天的一点点，<br>也值得好好收藏。</p></div><div class="sidebar-bottom">MADE FOR YOUR OWN PACE</div></aside><div class="main"><header class="topbar"><button class="mobile-menu" data-action="menu" aria-label="打开导航">☰</button><span class="breadcrumb">${view === 'session' ? '练习中' : nav.find(n => n[0] === view)?.[1] || '我的小天地'} <span> / ${view === 'session' ? '和 Luna 一起练习' : '每一小步，都算数'}</span></span><div class="top-actions"><button class="diamond-pill" data-action="nav" data-view="packs" aria-label="${p.diamonds} 钻石，查看卡包"><span>◇</span> ${p.diamonds}</button><button class="sound-button" data-action="sound" aria-label="${p.settings.sound ? '关闭' : '开启'}朗读" aria-pressed="${p.settings.sound}"><img src="./public/icons/music.svg" alt=""></button><span class="player-identity"><img src="./public/art/player-avatar.webp" alt=""><span title="${esc(playerName)}">${esc(playerName)}</span></span><button class="player-logout" type="button" data-logout>退出</button></div></header>${saveWarning ? `<div class="save-warning" role="alert">${esc(saveWarning)}</div>` : ''}<main>${body}</main><footer>A little practice. A little magic. <span>Luna & Keys</span></footer></div>`;
 }
 function home() {
   const rec = recommendation(p),
@@ -782,7 +808,7 @@ function journeyPage() {
       )
       .join(
         '',
-      )}</tbody></table></div></section>${parentReport()}<section class="backup-panel"><div><span class="eyebrow">KEEP YOUR LITTLE WORLD</span><h2>把成长装进口袋</h2><p>换电脑时，复制“进度码”发给自己，在另一台电脑上粘贴就能接着练。也可以导出备份文件。</p></div><div>${button('复制进度码', 'copy-code', '', 'secondary')}${button('粘贴进度码', 'paste-code', '', 'secondary')}${button('导出存档 ↓', 'export', '', 'text-button')}${button('恢复存档 ↑', 'import', '', 'text-button')}${button('找回恢复前的记录', 'undo-import', '', 'text-button')}<input type="file" id="import-file" accept="application/json,.json" hidden></div></section>`
+      )}</tbody></table></div></section>${parentReport()}<section class="backup-panel"><div><span class="eyebrow">KEEP YOUR LITTLE WORLD</span><h2>把成长装进口袋</h2><p>登录同一账号即可同步成绩和卡册。可导出备份，或从旧存档恢复本机设置。</p></div><div>${button('复制进度码', 'copy-code', '', 'secondary')}${button('粘贴进度码', 'paste-code', '', 'secondary')}${button('导出存档 ↓', 'export', '', 'text-button')}${button('恢复存档 ↑', 'import', '', 'text-button')}${button('找回恢复前的记录', 'undo-import', '', 'text-button')}<input type="file" id="import-file" accept="application/json,.json" hidden></div></section>`
   );
 }
 function parentReport() {
@@ -838,7 +864,7 @@ function overlays() {
   if (modal.type === 'code-paste')
     content = `<div class="eyebrow">PROGRESS CODE</div><h2>粘贴进度码</h2><p>把另一台电脑上复制的进度码粘贴到这里。</p><textarea id="code-input" class="code-box" rows="5" placeholder="LK1.…"></textarea>${button('读取进度码', 'read-code')}`;
   if (modal.type === 'restore')
-    content = `<h2>带回这份成长记录？</h2><p>这份存档有 ${modal.progress.diamonds} 钻石、${Object.keys(modal.progress.cards).length} 位小伙伴。</p><p>恢复会替换当前进度。当前存档会先自动备份在这台浏览器里。</p>${button('恢复这份存档', 'confirm-import')}${button('保留当前进度', 'close', '', 'secondary')}`;
+    content = `<h2>带回这份成长记录？</h2><p>这份存档有 ${modal.progress.diamonds} 钻石、${Object.keys(modal.progress.cards).length} 位小伙伴。</p><p>恢复仅应用本机练习设置。成绩、钻石和卡册从云端读取。</p>${button('恢复这份存档', 'confirm-import')}${button('保留当前进度', 'close', '', 'secondary')}`;
   if (modal.type === 'pack') {
     const c = modal.card;
     content = `<div class="eyebrow">SOMETHING LOVELY IS INSIDE</div><h2>${packStage === 'reveal' ? '你好，新朋友！' : '拆开一份小惊喜。'}</h2><div class="opening-stage ${packStage}"><div class="opening-wrapper"><div class="foil-pack tier-${c.tier}"><div class="tear-strip"></div><small>LUNA & KEYS</small><span class="pack-symbol">☾</span><b>${POOLS[c.tier - 1].title}</b><span class="pack-caption">A LITTLE FRIEND INSIDE</span></div></div><div class="revealed-card tier-${c.tier}">${art(c)}<small>新朋友 · No. ${c.number}</small><h3>${esc(c.zh)}</h3><p class="card-story">${esc(c.story)}</p></div></div>${packStage === 'reveal' ? `<p>已经放进收藏册了。打开卡片，可以请它陪你练习。</p><div class="modal-actions">${button(s && !s.finished ? '继续刚才的练习 →' : '继续练习 →', 'continue')}${button('看看我的收藏 ↗', 'nav', 'data-view="collection"', 'secondary')}</div>` : button('跳过动画', 'skip-pack', '', 'text-button')}`;
@@ -900,11 +926,12 @@ async function exportSave() {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   toast('成长记录已经装进口袋。');
 }
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const b = e.target.closest('[data-action]');
   if (!b || b.disabled) return;
   e.preventDefault();
   const a = b.dataset.action;
+  if (settling || (result && !result.saved && a !== 'retry-save')) return;
   if (a === 'nav') {
     document.body.classList.remove('menu-open');
     navigate(b.dataset.view);
@@ -998,14 +1025,16 @@ document.addEventListener('click', e => {
     render();
   }
   if (a === 'draw') {
+    if (packBusy) return;
     try {
-      const drawn = draw(
-        p,
-        Number(b.dataset.tier),
-        crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296,
-      );
-      if (!save(drawn.progress)) return;
-      modal = { type: 'pack', card: drawn.card };
+      packBusy = true;
+      const pack = JSON.parse(localStorage.getItem(PENDING_PACK)) || { requestId: crypto.randomUUID(), tier: Number(b.dataset.tier) };
+      localStorage.setItem(PENDING_PACK, JSON.stringify(pack));
+      const snapshot = await cloud('/draws', pack);
+      applyCloud(snapshot);
+      localStorage.removeItem(PENDING_PACK);
+      const entry = p.draws.find(item => item.id === pack.requestId);
+      modal = { type: 'pack', card: CARDS.find(item => item.id === entry.cardId) };
       packStage = 'closed';
       render();
       clearTimeout(packTimer);
@@ -1022,7 +1051,10 @@ document.addEventListener('click', e => {
         }
       }, 650);
     } catch (err) {
+      if (err.code === 409) localStorage.removeItem(PENDING_PACK);
       toast(err.message);
+    } finally {
+      packBusy = false;
     }
   }
   if (a === 'continue') {
@@ -1058,16 +1090,17 @@ document.addEventListener('click', e => {
     modal = { type: 'card', id: b.dataset.id };
     render();
   }
-  if (a === 'companion') {
-    save({ ...p, settings: { ...p.settings, companion: b.dataset.id || null } });
-    toast(b.dataset.id ? '好的，下次练习它会陪着你。' : '换回 Luna 陪你练习。');
-    render();
-  }
-  if (a === 'favorite') {
-    const next = structuredClone(p);
-    next.cards[b.dataset.id].favorite = !next.cards[b.dataset.id].favorite;
-    save(next);
-    render();
+  if (a === 'companion' || a === 'favorite') {
+    b.disabled = true;
+    try {
+      const cardId = b.dataset.id || null;
+      const body = a === 'favorite' ? { cardId, favorite: !p.cards[cardId].favorite } : { cardId };
+      applyCloud(await cloud('/' + a, body));
+      render();
+    } catch (error) {
+      b.disabled = false;
+      toast(error.message);
+    }
   }
   if (a === 'quiz') {
     const i = Number(b.dataset.index);
@@ -1126,12 +1159,12 @@ document.addEventListener('click', e => {
   if (a === 'confirm-import') {
     try {
       localStorage.setItem(STORAGE + ':before-restore', JSON.stringify(p));
-      if (save(modal.progress)) {
+      if (save({ ...p, onboarded: modal.progress.onboarded, settings: { ...modal.progress.settings, companion: p.settings.companion } })) {
         s = null;
         clearDraft();
         modal = null;
         render();
-        toast('你的成长记录回来了。');
+        toast('本机练习设置已恢复。');
       }
     } catch {
       toast('没有保存成功，当前进度保持不变。');
@@ -1286,17 +1319,12 @@ window.addEventListener('pagehide', () => {
   draft();
   stopVoice();
 });
-window.addEventListener('storage', e => {
-  if (e.key === STORAGE) {
-    try {
-      const next = parseProgress(e.newValue);
-      pause();
-      p = next;
-      render();
-      toast('已同步另一个页面的成长记录。');
-    } catch {}
-  }
-});
+const pendingRun = JSON.parse(localStorage.getItem(PENDING_RUN));
+if (pendingRun) {
+  if (!s || s.runId !== pendingRun.record.runId) s = { lessonId: pendingRun.record.lessonId, finished: true, tasks: [] };
+  view = 'session';
+  await settleRun(pendingRun);
+}
 setInterval(updateTimer, 200);
-if (!p.onboarded) modal = { type: 'onboard' };
+if (!p.onboarded && !pendingRun) modal = { type: 'onboard' };
 render();

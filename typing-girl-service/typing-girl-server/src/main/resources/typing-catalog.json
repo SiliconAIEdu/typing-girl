@@ -1,0 +1,788 @@
+{
+  "lessons": [
+    {
+      "id": "key-home",
+      "title": "A place to begin",
+      "kind": "keys",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "key-home-dk",
+      "title": "A little duet",
+      "kind": "keys",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "key-home-sl",
+      "title": "Finding a rhythm",
+      "kind": "keys",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "key-home-a",
+      "title": "Meet the neighbours",
+      "kind": "keys",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "key-reach-ru",
+      "title": "A small stretch",
+      "kind": "keys",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "key-reach-ei",
+      "title": "A little higher",
+      "kind": "keys",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "key-reach-wo",
+      "title": "Window seats",
+      "kind": "keys",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "key-reach-qp",
+      "title": "The outer edges",
+      "kind": "keys",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "key-reach-ty",
+      "title": "Across the middle",
+      "kind": "keys",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "key-lower-vm",
+      "title": "Soft steps",
+      "kind": "keys",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "key-lower-cn",
+      "title": "New paths",
+      "kind": "keys",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "key-lower-xb",
+      "title": "Little bridges",
+      "kind": "keys",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "key-lower-zg",
+      "title": "Almost home",
+      "kind": "keys",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "key-numbers",
+      "title": "Count the moments",
+      "kind": "keys",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "key-punctuation",
+      "title": "Pause & finish",
+      "kind": "keys",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "key-capitals",
+      "title": "A capital idea",
+      "kind": "keys",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-room-words",
+      "title": "A cosy corner",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-room-sentences",
+      "title": "A cosy corner",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-room-story",
+      "title": "A cosy corner",
+      "kind": "english",
+      "ime": false,
+      "story": true
+    },
+    {
+      "id": "en-picnic-words",
+      "title": "A little picnic",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-picnic-sentences",
+      "title": "A little picnic",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-picnic-story",
+      "title": "A little picnic",
+      "kind": "english",
+      "ime": false,
+      "story": true
+    },
+    {
+      "id": "en-rain-words",
+      "title": "Rainy-day plans",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-rain-sentences",
+      "title": "Rainy-day plans",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-rain-story",
+      "title": "Rainy-day plans",
+      "kind": "english",
+      "ime": false,
+      "story": true
+    },
+    {
+      "id": "en-seed-words",
+      "title": "Something is growing",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-seed-sentences",
+      "title": "Something is growing",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-seed-story",
+      "title": "Something is growing",
+      "kind": "english",
+      "ime": false,
+      "story": true
+    },
+    {
+      "id": "en-library-words",
+      "title": "A book to share",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-library-sentences",
+      "title": "A book to share",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-library-story",
+      "title": "A book to share",
+      "kind": "english",
+      "ime": false,
+      "story": true
+    },
+    {
+      "id": "en-team-words",
+      "title": "Better together",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-team-sentences",
+      "title": "Better together",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-team-story",
+      "title": "Better together",
+      "kind": "english",
+      "ime": false,
+      "story": true
+    },
+    {
+      "id": "en-shadow-words",
+      "title": "Chasing shadows",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-shadow-sentences",
+      "title": "Chasing shadows",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-shadow-story",
+      "title": "Chasing shadows",
+      "kind": "english",
+      "ime": false,
+      "story": true
+    },
+    {
+      "id": "en-city-words",
+      "title": "Room for nature",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-city-sentences",
+      "title": "Room for nature",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-city-story",
+      "title": "Room for nature",
+      "kind": "english",
+      "ime": false,
+      "story": true
+    },
+    {
+      "id": "en-invention-words",
+      "title": "Small ideas, big help",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-invention-sentences",
+      "title": "Small ideas, big help",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-invention-story",
+      "title": "Small ideas, big help",
+      "kind": "english",
+      "ime": false,
+      "story": true
+    },
+    {
+      "id": "en-music-words",
+      "title": "Listen closely",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-music-sentences",
+      "title": "Listen closely",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-music-story",
+      "title": "Listen closely",
+      "kind": "english",
+      "ime": false,
+      "story": true
+    },
+    {
+      "id": "en-ocean-words",
+      "title": "Life by the sea",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-ocean-sentences",
+      "title": "Life by the sea",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-ocean-story",
+      "title": "Life by the sea",
+      "kind": "english",
+      "ime": false,
+      "story": true
+    },
+    {
+      "id": "en-weather-words",
+      "title": "Notes from the sky",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-weather-sentences",
+      "title": "Notes from the sky",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-weather-story",
+      "title": "Notes from the sky",
+      "kind": "english",
+      "ime": false,
+      "story": true
+    },
+    {
+      "id": "en-food-words",
+      "title": "From garden to lunch",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-food-sentences",
+      "title": "From garden to lunch",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-food-story",
+      "title": "From garden to lunch",
+      "kind": "english",
+      "ime": false,
+      "story": true
+    },
+    {
+      "id": "en-maps-words",
+      "title": "Find your way",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-maps-sentences",
+      "title": "Find your way",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-maps-story",
+      "title": "Find your way",
+      "kind": "english",
+      "ime": false,
+      "story": true
+    },
+    {
+      "id": "en-space-words",
+      "title": "Looking beyond Earth",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-space-sentences",
+      "title": "Looking beyond Earth",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-space-story",
+      "title": "Looking beyond Earth",
+      "kind": "english",
+      "ime": false,
+      "story": true
+    },
+    {
+      "id": "en-digital-words",
+      "title": "Think before you click",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-digital-sentences",
+      "title": "Think before you click",
+      "kind": "english",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "en-digital-story",
+      "title": "Think before you click",
+      "kind": "english",
+      "ime": false,
+      "story": true
+    },
+    {
+      "id": "zh-pinyin",
+      "title": "Little sounds",
+      "kind": "chinese",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "zh-words",
+      "title": "A Place for Everything",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-sentence",
+      "title": "A Place for Everything",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-room-story",
+      "title": "A Place for Everything",
+      "kind": "chinese",
+      "ime": true,
+      "story": true
+    },
+    {
+      "id": "zh-school-words",
+      "title": "Our School Day",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-school-sentences",
+      "title": "Our School Day",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-school-story",
+      "title": "Our School Day",
+      "kind": "chinese",
+      "ime": true,
+      "story": true
+    },
+    {
+      "id": "zh-library-words",
+      "title": "Between the Pages",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-library-sentences",
+      "title": "Between the Pages",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-library-story",
+      "title": "Between the Pages",
+      "kind": "chinese",
+      "ime": true,
+      "story": true
+    },
+    {
+      "id": "zh-seeds-words",
+      "title": "Little Green Notes",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-seeds-sentences",
+      "title": "Little Green Notes",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-story",
+      "title": "Little Green Notes",
+      "kind": "chinese",
+      "ime": true,
+      "story": true
+    },
+    {
+      "id": "zh-rain-words",
+      "title": "After the Rain",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-rain-sentences",
+      "title": "After the Rain",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-rain-story",
+      "title": "After the Rain",
+      "kind": "chinese",
+      "ime": true,
+      "story": true
+    },
+    {
+      "id": "zh-animals-words",
+      "title": "Neighbours with Paws",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-animals-sentences",
+      "title": "Neighbours with Paws",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-animals-story",
+      "title": "Neighbours with Paws",
+      "kind": "chinese",
+      "ime": true,
+      "story": true
+    },
+    {
+      "id": "zh-water-words",
+      "title": "Every Drop Counts",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-water-sentences",
+      "title": "Every Drop Counts",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-water-story",
+      "title": "Every Drop Counts",
+      "kind": "chinese",
+      "ime": true,
+      "story": true
+    },
+    {
+      "id": "zh-food-words",
+      "title": "A Thoughtful Lunch",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-food-sentences",
+      "title": "A Thoughtful Lunch",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-food-story",
+      "title": "A Thoughtful Lunch",
+      "kind": "chinese",
+      "ime": true,
+      "story": true
+    },
+    {
+      "id": "zh-travel-words",
+      "title": "Find Your Way",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-travel-sentences",
+      "title": "Find Your Way",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-travel-story",
+      "title": "Find Your Way",
+      "kind": "chinese",
+      "ime": true,
+      "story": true
+    },
+    {
+      "id": "zh-science-words",
+      "title": "Try, Notice, Wonder",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-science-sentences",
+      "title": "Try, Notice, Wonder",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-science-story",
+      "title": "Try, Notice, Wonder",
+      "kind": "chinese",
+      "ime": true,
+      "story": true
+    },
+    {
+      "id": "zh-team-words",
+      "title": "Better Together",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-team-sentences",
+      "title": "Better Together",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-team-story",
+      "title": "Better Together",
+      "kind": "chinese",
+      "ime": true,
+      "story": true
+    },
+    {
+      "id": "zh-digital-words",
+      "title": "A Kind Digital World",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-digital-sentences",
+      "title": "A Kind Digital World",
+      "kind": "chinese",
+      "ime": true,
+      "story": false
+    },
+    {
+      "id": "zh-digital-story",
+      "title": "A Kind Digital World",
+      "kind": "chinese",
+      "ime": true,
+      "story": true
+    },
+    {
+      "id": "test-30",
+      "title": "A gentle check-in",
+      "kind": "test",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "test-60",
+      "title": "Finding your flow",
+      "kind": "test",
+      "ime": false,
+      "story": false
+    },
+    {
+      "id": "test-edit",
+      "title": "Make it right",
+      "kind": "edit",
+      "ime": false,
+      "story": false
+    }
+  ],
+  "pools": [
+    {
+      "tier": 1,
+      "cost": 30,
+      "cards": [
+        "cat-1-0",
+        "cat-1-1",
+        "cat-1-2",
+        "cat-1-3",
+        "cat-1-4",
+        "cat-1-5",
+        "cat-1-6",
+        "cat-1-7",
+        "cat-1-8",
+        "cat-1-9",
+        "cat-1-10",
+        "cat-1-11"
+      ]
+    },
+    {
+      "tier": 2,
+      "cost": 90,
+      "cards": [
+        "cat-2-0",
+        "cat-2-1",
+        "cat-2-2",
+        "cat-2-3",
+        "cat-2-4",
+        "cat-2-5",
+        "cat-2-6",
+        "cat-2-7",
+        "cat-2-8",
+        "cat-2-9",
+        "cat-2-10",
+        "cat-2-11"
+      ]
+    },
+    {
+      "tier": 3,
+      "cost": 180,
+      "cards": [
+        "cat-3-0",
+        "cat-3-1",
+        "cat-3-2",
+        "cat-3-3",
+        "cat-3-4",
+        "cat-3-5",
+        "cat-3-6",
+        "cat-3-7",
+        "cat-3-8",
+        "cat-3-9",
+        "cat-3-10",
+        "cat-3-11"
+      ]
+    }
+  ]
+}

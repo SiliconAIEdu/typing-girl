@@ -1,6 +1,6 @@
 # Typing Girl
 
-前端在 `type-girl-web`，后端在 `typing-girl-service`。与 Kick & Keys 共用 MySQL 的 `kick_key.player_account`，两款游戏分别管理登录令牌。Typing Girl 的练习记录按账号保存在当前浏览器；原匿名存档保留在原键下。
+前端在 `type-girl-web`，后端在 `typing-girl-service`。与 Kick & Keys 共用 MySQL 的 `kick_key.player_account`，两款游戏分别管理登录令牌。Typing Girl 将成绩和奖励写入 kick_key 中独立的 typing_player_progress 和 typing_practice_run 表。首次部署需执行 typing-girl-service/sql/20261126/typing_player_progress.sql。设备设置、练习草稿和旧存档保存在浏览器。
 
 ## 本地启动
 
