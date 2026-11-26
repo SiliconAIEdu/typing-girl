@@ -6,7 +6,7 @@ spring:
       - classpath:bootstrap-local.yml
       - classpath:bootstrap-test.yml
   application:
-    name: typing-girl-service
+    name: typing-girl
   session:
     store-type: redis
     redis:
@@ -20,7 +20,7 @@ mybatis-plus:
   configuration:
     log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
 server:
-  port: 19379
+  port: 9300
   servlet:
     context-path: /typing-girl
 

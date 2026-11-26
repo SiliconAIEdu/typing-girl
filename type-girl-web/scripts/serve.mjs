@@ -18,7 +18,7 @@ http
       const name = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
       if (name.startsWith('/typing-girl/api/')) {
         const upstream = http.request({
-          hostname: '127.0.0.1', port: 19379, path: req.url, method: req.method,
+          hostname: '127.0.0.1', port: 9300, path: req.url, method: req.method,
           headers: req.headers,
         }, response => {
           res.writeHead(response.statusCode, response.headers);

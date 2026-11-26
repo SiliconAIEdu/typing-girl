@@ -9,7 +9,7 @@ WORKDIR /app
 ADD https://arthas.aliyun.com/arthas-boot.jar /arthas-boot.jar
 COPY typing-girl-web/target/typing-girl-web-*.jar /app/app.jar
 
-EXPOSE 19379
+EXPOSE 9300
 
 ENV JAVA_OPTS="-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -Xms2g -Xmx2g -Xmn512m -XX:MetaspaceSize=256m -XX:MaxMetaspaceSize=256m -XX:HeapDumpPath=/data/logs/dump/dump.dump -Duser.timezone=Asia/Shanghai"
 ARG SPRING_PROFILES_ACTIVE=test
