@@ -10,3 +10,5 @@ CREATE TABLE IF NOT EXISTS typing_player_settings (
     updated_at DATETIME(3) NOT NULL,
     FOREIGN KEY (player_id) REFERENCES player_account(id)
 ) ENGINE=InnoDB;
+
+GRANT SELECT, INSERT, UPDATE ON kick_key.typing_player_settings TO 'typing-girl'@'%';
