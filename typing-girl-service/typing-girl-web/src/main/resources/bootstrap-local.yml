@@ -4,6 +4,7 @@ spring:
     activate:
       on-profile: local
     import:
+      - nacos:typing-girl.yaml
   cloud:
     nacos:
       username: nacos

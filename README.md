@@ -4,7 +4,7 @@
 
 ## 本地启动
 
-首次克隆后，在后端工作目录的 `config/nacos-credentials.yml` 中填写 `spring.cloud.nacos.password` 和 `spring.config.import: nacos:typing-girl.yaml`。本机开发也支持在 web 模块的 resources 目录使用同名私有文件。部署时请将凭据文件挂载到容器的 `/app/config/nacos-credentials.yml`。
+后端按激活的 profile 从对应的 Nacos 命名空间加载 `DEFAULT_GROUP/typing-girl.yaml`。本机默认使用 `local`，Docker 镜像默认使用 `test`。
 
 使用 JDK 21 启动后端：
 
