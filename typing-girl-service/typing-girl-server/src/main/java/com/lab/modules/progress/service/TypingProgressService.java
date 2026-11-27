@@ -45,6 +45,38 @@ public class TypingProgressService {
         typingProgressMapper.updateById(entity);
     }
 
+    /** 锁内比较版本，避免旧设备或延迟请求覆盖当前草稿。 */
+    @Transactional(rollbackFor = Exception.class)
+    public UUID saveDraft(DraftParam param) throws JsonProcessingException {
+        // 草稿与结算共用玩家锁，已结束的练习不能重新成为草稿。
+        ProgressDTO progress = lock();
+        if (param.version().equals(progress.getDraftVersion())) { return param.version(); }
+        if (!Objects.equals(param.baseVersion(), progress.getDraftVersion())) { throw new GlobalException(HttpStatus.CONFLICT.value(), "其他设备已更新练习进度，请刷新后继续"); }
+        if (param.draft() != null) {
+            String runId = param.draft().path("runId").asText();
+            if (!runId.matches(UUID_PATTERN) || param.draft().toString().length() > MAX_DRAFT_LENGTH || !param.draft().path("tasks").isArray() || param.draft().path("tasks").isEmpty()) {
+                throw new GlobalException(HttpStatus.BAD_REQUEST.value(), "练习草稿格式无效");
+            }
+            com.fasterxml.jackson.databind.JsonNode tasks = param.draft().path("tasks");
+            int index = param.draft().path("task").asInt(-1);
+            int offset = param.draft().path("offset").asInt(-1);
+            if (!tasks.has(index) || !tasks.get(index).path("text").isTextual() || offset < 0 || offset > tasks.get(index).path("text").asText().length() || param.draft().path("finished").asBoolean()) {
+                throw new GlobalException(HttpStatus.BAD_REQUEST.value(), "练习位置无效");
+            }
+            gameCatalog.lesson(param.draft().path("lessonId").asText());
+            if (typingProgressMapper.findAward(UserUtils.getCurrentUserId(), runId) != null) { throw new GlobalException(HttpStatus.CONFLICT.value(), "本次练习已经结算，请刷新"); }
+        }
+        for (Map.Entry<String,Integer> entry : param.attempts().entrySet()) {
+            gameCatalog.lesson(entry.getKey());
+            progress.getAttempts().merge(entry.getKey(), entry.getValue(), Math::max);
+        }
+        progress.setDraftVersion(param.version());
+        progress.setDraft(param.draft());
+        // 将续练状态与已锁定的玩家存档一起保存。
+        persist(progress);
+        return param.version();
+    }
+
     /** 校验原始计数，并按服务端时间计算首通、每日与准确率奖励。 */
     @Transactional(rollbackFor = Exception.class)
     public SettlementDTO settle(RunParam run) throws JsonProcessingException {
@@ -87,6 +119,10 @@ public class TypingProgressService {
         progress.getRecords().add(0, record);
         if (progress.getRecords().size() > RECENT_LIMIT) { progress.getRecords().remove(RECENT_LIMIT); }
         typingProgressMapper.insertRun(player, key, objectMapper.writeValueAsString(record), objectMapper.writeValueAsString(award));
+        if (progress.getDraft() != null && key.equals(progress.getDraft().path("runId").asText())) {
+            progress.setDraft(null);
+            progress.setDraftVersion(UUID.randomUUID());
+        }
         // 成绩和余额在同一事务内生效。
         persist(progress);
         return new SettlementDTO(progress, award);

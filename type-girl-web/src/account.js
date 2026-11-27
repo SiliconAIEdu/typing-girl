@@ -94,6 +94,8 @@ document.addEventListener('click', async event => {
   if (!button) return;
   button.disabled = true;
   try {
+    const { checkpointBeforeLogout } = await import('./app.js');
+    await checkpointBeforeLogout();
     await apiRequest(AUTH + 'logout', activeToken, {});
     localStorage.removeItem(TOKEN);
     location.reload();

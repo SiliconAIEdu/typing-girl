@@ -1,3 +1,4 @@
+import { recoverDraft } from './practice-draft.js';
 import { apiRequest } from './account.js';
 import { keyInfo, handsMarkup, fingerNames, fingerColors, fingerForKey } from './fingering.js';
 import { createVoice, letterToSpeech } from './voice.js';
@@ -76,10 +77,13 @@ let p = fresh(),
 const DEVICE_KEY = STORAGE + ':device';
 const PENDING_RUN = STORAGE + ':pending-run';
 const PENDING_PACK = STORAGE + ':pending-pack';
-const cloud = (action = '', body) => apiRequest('/typing-girl/api/progress' + action, localStorage.getItem('token'), body);
+const playerToken = localStorage.getItem('token');
+const cloud = (action = '', body) => apiRequest('/typing-girl/api/progress' + action, playerToken, body);
 function applyCloud(snapshot) {
-  const { companion, ...progress } = snapshot;
-  p = { ...p, ...progress, settings: { ...p.settings, companion } };
+  const { companion, draft, draftVersion, ...progress } = snapshot;
+  const attempts = { ...progress.attempts };
+  for (const [id, n] of Object.entries(p.attempts)) attempts[id] = Math.max(n, attempts[id] || 0);
+  p = { ...p, ...progress, attempts, settings: { ...p.settings, companion } };
 }
 try {
   const local = JSON.parse(localStorage.getItem(DEVICE_KEY) || localStorage.getItem(STORAGE) || '{}');
@@ -89,22 +93,38 @@ try {
 } catch {
   saveWarning = '无法读取本机设置。';
 }
-applyCloud(await cloud());
+const snapshot = await cloud();
+const legacyAttempts = p.attempts;
+applyCloud(snapshot);
+const draftKey = STORAGE + ':session';
+const CHECKPOINT_MS = 4000;
+let draftVersion = snapshot.draftVersion ?? null;
+let queued, pendingWrite, timer, flight, conflicted = false;
+let cached;
+try { cached = JSON.parse(localStorage.getItem(draftKey)); } catch {}
+const recovered = recoverDraft(snapshot, cached);
+const migrateAttempts = !draftVersion && Object.keys(legacyAttempts).length > 0;
+if (migrateAttempts || recovered.dirty) {
+  for (const [id, count] of Object.entries(cached?.attempts || legacyAttempts)) {
+    if (LESSONS.some(l => l.id === id) && Number.isSafeInteger(count) && count > 0)
+      p.attempts[id] = Math.max(count, p.attempts[id] || 0);
+  }
+}
 if (!p.settings.heartVoiceVersion) p.settings = { ...p.settings, voice: 'heart', heartVoiceVersion: 1 };
 try {
-  const raw = JSON.parse(localStorage.getItem(STORAGE + ':session'));
+  const raw = recovered.draft;
   if (
     raw &&
     LESSONS.some(l => l.id === raw.lessonId) &&
     Array.isArray(raw.tasks) &&
-    raw.tasks.length &&
+    !raw.finished && raw.tasks[raw.task] &&
     raw.tasks.every(t => typeof t.text === 'string')
   )
     s = { ...raw, lastTick: null, paused: true };
 } catch {}
 function save(next) {
   try {
-    localStorage.setItem(DEVICE_KEY, JSON.stringify({ settings: next.settings, onboarded: next.onboarded, attempts: next.attempts }));
+    localStorage.setItem(DEVICE_KEY, JSON.stringify({ settings: next.settings, onboarded: next.onboarded }));
     p = next;
     saveWarning = '';
     return true;
@@ -114,19 +134,59 @@ function save(next) {
     return false;
   }
 }
-function draft() {
-  if (!s) return;
+function cacheCheckpoint() {
   try {
-    localStorage.setItem(
-      STORAGE + ':session',
-      JSON.stringify({ ...s, elapsed: elapsed(), lastTick: null, paused: true }),
-    );
-  } catch {}
+    localStorage.setItem(draftKey, JSON.stringify({ baseVersion: draftVersion, sending: pendingWrite?.version, draft: queued, attempts: p.attempts }));
+  } catch { toast('浏览器无法暂存练习，请保持联网。'); }
 }
-function clearDraft() {
-  try {
-    localStorage.removeItem(STORAGE + ':session');
-  } catch {}
+function scheduleDraft(immediate = false) {
+  if (conflicted || queued === undefined) return;
+  cacheCheckpoint();
+  if (immediate) void flushDraft();
+  else timer ??= setTimeout(flushDraft, CHECKPOINT_MS);
+}
+async function flushDraft() {
+  clearTimeout(timer);
+  timer = null;
+  if (flight) return flight;
+  if (queued === undefined || conflicted) return;
+  pendingWrite ??= { baseVersion: draftVersion, version: crypto.randomUUID(), draft: queued, attempts: { ...p.attempts } };
+  const checkpoint = pendingWrite.draft;
+  cacheCheckpoint();
+  flight = cloud('/draft', pendingWrite)
+    .then(version => {
+      draftVersion = version;
+      pendingWrite = null;
+      if (queued === checkpoint) {
+        queued = undefined;
+        localStorage.removeItem(draftKey);
+      }
+      saveWarning = '';
+    })
+    .catch(error => {
+      conflicted = error.code === 409;
+      saveWarning = conflicted ? error.message : '草稿暂未同步，联网后将自动重试。';
+      toast(saveWarning);
+    })
+    .finally(() => {
+      flight = null;
+      if (queued !== undefined && !conflicted) scheduleDraft();
+    });
+  return flight;
+}
+export async function checkpointBeforeLogout() {
+  pause();
+  await flushDraft();
+  if (queued !== undefined && !conflicted) await flushDraft();
+}
+function draft() {
+  if (!s || s.finished || conflicted) return;
+  queued = { ...s, errors: { ...s.errors }, elapsed: elapsed(), lastTick: null, paused: true };
+  scheduleDraft(s.paused);
+}
+if (recovered.dirty || migrateAttempts) {
+  queued = s;
+  scheduleDraft();
 }
 function toast(text) {
   $('#toast').textContent = text;
@@ -384,6 +444,7 @@ async function settleRun(pending) {
   result = { ...r, progress: p, reward: 0, breakdown: [], quiz: pending.quiz, saved: false };
   try {
     const { runId, lessonId, correct, mistakes, seconds, hintedKeys, physical, errors, bestCombo, storyTitle } = r;
+    await flushDraft();
     const { progress, award } = await cloud('/runs', { runId, lessonId, correct, mistakes, seconds, hintedKeys, physical, errors, bestCombo, storyTitle });
     applyCloud(progress);
     result.progress = p;
@@ -391,7 +452,16 @@ async function settleRun(pending) {
     result.reward = result.breakdown.reduce((sum, [, n]) => sum + n, 0);
     result.saved = true;
     localStorage.removeItem(PENDING_RUN);
-    clearDraft();
+    if (!s || s.finished || s.runId === runId) {
+      clearTimeout(timer);
+      timer = null;
+      queued = undefined;
+      pendingWrite = null;
+      conflicted = false;
+      draftVersion = progress.draftVersion ?? null;
+      localStorage.removeItem(draftKey);
+      s = progress.draft ? { ...progress.draft, paused: true, lastTick: null } : s;
+    }
   } catch (error) {
     toast(error.message);
   } finally {
@@ -683,7 +753,7 @@ function lessonLabel(l) {
 }
 const keyName = k => (k === ' ' ? '空格' : /[a-z]/.test(k) ? k.toUpperCase() : k);
 function resultPage() {
-  const l = lesson(),
+  const l = LESSONS.find(item => item.id === result.lessonId),
     next = nextLesson(l, result.progress),
     unit = l.ime ? '字' : '字符';
   const prev = result.progress.records.filter(r => r.lessonId === l.id)[1];
@@ -722,7 +792,7 @@ function resultPage() {
     '',
     retry || !nextButton ? 'primary' : 'secondary',
   );
-  return `<section class="result-page"><div class="result-paw">✧</div><span class="eyebrow">练习完成</span><h1>${retry ? '再练一次，会更稳。' : '这一次，又向前了一点。'}</h1><p>${esc(l.title)} · ${esc(l.subtitle)}</p><div class="result-numbers"><div><b>${result.accuracy}%</b><span>准确率</span></div><div><b>${result.cpm}</b><span>${unit} / 分钟</span></div><div><b>${result.seconds}s</b><span>练习时长 · ${result.correct} ${l.ime ? '个字与标点' : '个正确字符'}</span></div><div><b>+${result.reward}</b><span>获得钻石</span></div></div>${compare ? `<p class="result-compare">${compare} ↗</p>` : ''}<div class="result-message">${message}${independent !== null ? ` <span class="result-independent">独立按键 ${independent}%</span>` : ''}</div>${weak.length ? `<div class="weak-keys"><span>这次容易按错</span>${weak.map(([k, n]) => `<kbd>${esc(keyName(k))}</kbd><small>×${n}</small>`).join('')}<span class="muted">${l.kind === 'keys' ? '下一组练习会多安排这些键' : '下次留意这些地方'}</span></div>` : ''}${result.breakdown.length ? `<div class="reward-breakdown">${result.breakdown.map(([name, n]) => `<span>${name} <b>+${n} ◇</b></span>`).join('')}</div>` : '<p class="muted">今天这课的奖励已经领取，复习的进步同样值得收藏。</p>'}${!result.saved ? `<div class="save-warning">成绩还没有保存成功。${button('再试一次', 'retry-save', '', 'secondary')}</div>` : ''}${result.quiz ? `<section class="quiz"><span class="eyebrow">ONE LITTLE THOUGHT</span><h3>${esc(result.quiz.question)}</h3><div>${result.quiz.options.map((o, i) => `<button data-action="quiz" data-index="${i}" ${result.quizDone ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div><p id="quiz-feedback" role="status">${result.quizDone ? '你找到了文章里的线索。' : ''}</p></section>` : ''}<div class="result-actions">${retry ? again + nextButton : nextButton + again}</div><div class="result-links">${result.progress.diamonds >= POOLS[0].cost ? button(`拆开小惊喜 · ◇ ${result.progress.diamonds}`, 'nav', 'data-view="packs"', 'text-button') : ''}${button('回到我的小天地', 'nav', 'data-view="home"', 'text-button')}</div></section>`;
+  return `<section class="result-page"><div class="result-paw">✧</div><span class="eyebrow">练习完成</span><h1>${retry ? '再练一次，会更稳。' : '这一次，又向前了一点。'}</h1><p>${esc(l.title)} · ${esc(l.subtitle)}</p><div class="result-numbers"><div><b>${result.accuracy}%</b><span>准确率</span></div><div><b>${result.cpm}</b><span>${unit} / 分钟</span></div><div><b>${result.seconds}s</b><span>练习时长 · ${esc(result.correct)} ${l.ime ? '个字与标点' : '个正确字符'}</span></div><div><b>+${result.reward}</b><span>获得钻石</span></div></div>${compare ? `<p class="result-compare">${compare} ↗</p>` : ''}<div class="result-message">${message}${independent !== null ? ` <span class="result-independent">独立按键 ${independent}%</span>` : ''}</div>${weak.length ? `<div class="weak-keys"><span>这次容易按错</span>${weak.map(([k, n]) => `<kbd>${esc(keyName(k))}</kbd><small>×${esc(n)}</small>`).join('')}<span class="muted">${l.kind === 'keys' ? '下一组练习会多安排这些键' : '下次留意这些地方'}</span></div>` : ''}${result.breakdown.length ? `<div class="reward-breakdown">${result.breakdown.map(([name, n]) => `<span>${name} <b>+${n} ◇</b></span>`).join('')}</div>` : '<p class="muted">今天这课的奖励已经领取，复习的进步同样值得收藏。</p>'}${!result.saved ? `<div class="save-warning">成绩还没有保存成功。${button('再试一次', 'retry-save', '', 'secondary')}</div>` : ''}${result.quiz ? `<section class="quiz"><span class="eyebrow">ONE LITTLE THOUGHT</span><h3>${esc(result.quiz.question)}</h3><div>${result.quiz.options.map((o, i) => `<button data-action="quiz" data-index="${i}" ${result.quizDone ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div><p id="quiz-feedback" role="status">${result.quizDone ? '你找到了文章里的线索。' : ''}</p></section>` : ''}<div class="result-actions">${retry ? again + nextButton : nextButton + again}</div><div class="result-links">${result.progress.diamonds >= POOLS[0].cost ? button(`拆开小惊喜 · ◇ ${result.progress.diamonds}`, 'nav', 'data-view="packs"', 'text-button') : ''}${button('回到我的小天地', 'nav', 'data-view="home"', 'text-button')}</div></section>`;
 }
 function packsPage() {
   return (
@@ -799,7 +869,7 @@ function journeyPage() {
           .filter(([k]) => /^[ -~]$/.test(k))
           .sort((a, b) => b[1] - a[1])
           .slice(0, 6);
-      return `<section class="chart-panel speed-panel"><h2>越来越顺手</h2><p>最近十次键盘练习的速度（字符 / 分钟）。速度不设门槛，只和自己比。</p><div class="chart">${sp.map(r => `<div class="bar-column"><small>${r.cpm}</small><i style="height:${Math.max(3, (r.cpm / max) * 130)}px"></i><span>${new Date(r.date).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}</span></div>`).join('') || '<p class="muted">完成一节键盘练习，就能看到自己的速度。</p>'}</div>${weak.length ? `<div class="weak-keys"><span>最需要多练的键</span>${weak.map(([k, n]) => `<kbd>${esc(keyName(k))}</kbd><small>×${n}</small>`).join('')}<span class="muted">键位练习会自动多安排这些键</span></div>` : ''}</section>`;
+      return `<section class="chart-panel speed-panel"><h2>越来越顺手</h2><p>最近十次键盘练习的速度（字符 / 分钟）。速度不设门槛，只和自己比。</p><div class="chart">${sp.map(r => `<div class="bar-column"><small>${r.cpm}</small><i style="height:${Math.max(3, (r.cpm / max) * 130)}px"></i><span>${new Date(r.date).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}</span></div>`).join('') || '<p class="muted">完成一节键盘练习，就能看到自己的速度。</p>'}</div>${weak.length ? `<div class="weak-keys"><span>最需要多练的键</span>${weak.map(([k, n]) => `<kbd>${esc(keyName(k))}</kbd><small>×${esc(n)}</small>`).join('')}<span class="muted">键位练习会自动多安排这些键</span></div>` : ''}</section>`;
     })()}<section class="history"><div class="section-title"><h2>最近的练习</h2><span class="muted">最近二十次</span></div><div class="table-scroll"><table><thead><tr><th>练习</th><th>准确率</th><th>输入 / 分钟</th><th>提示</th><th>钻石</th></tr></thead><tbody>${records
       .slice(0, 20)
       .map(
@@ -946,8 +1016,9 @@ document.addEventListener('click', async e => {
   if (a === 'confirm-start') startNow(b.dataset.id, modal?.storyIndex ?? null);
   if (a === 'start-story') chooseStart(b.dataset.id, Number(b.dataset.index));
   if (a === 'restart') {
-    if (lesson().mode === 'story') start(s.lessonId);
-    else startNow(s.lessonId);
+    const id = result?.lessonId || s.lessonId;
+    if (LESSONS.find(l => l.id === id)?.mode === 'story') start(id);
+    else chooseStart(id);
   }
   if (a === 'resume') resume();
   if (a === 'pause') pause();
@@ -1160,8 +1231,6 @@ document.addEventListener('click', async e => {
     try {
       localStorage.setItem(STORAGE + ':before-restore', JSON.stringify(p));
       if (save({ ...p, onboarded: modal.progress.onboarded, settings: { ...modal.progress.settings, companion: p.settings.companion } })) {
-        s = null;
-        clearDraft();
         modal = null;
         render();
         toast('本机练习设置已恢复。');
@@ -1289,6 +1358,7 @@ document.addEventListener('keydown', e => {
           Math.max(0, current().text.length - value.length);
         s.mistakes += Math.max(1, mismatch);
         s.feedback = 'wrong';
+        draft();
         sfx('wrong');
         $('#instruction').textContent = '再看看大小写、空格和标点。用退格改一改。';
       }
@@ -1316,7 +1386,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', () => {
   pause();
-  draft();
+  if (queued !== undefined) void flushDraft();
   stopVoice();
 });
 const pendingRun = JSON.parse(localStorage.getItem(PENDING_RUN));

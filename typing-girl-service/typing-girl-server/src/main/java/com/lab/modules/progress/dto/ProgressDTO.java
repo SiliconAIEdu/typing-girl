@@ -7,6 +7,12 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Data
 @Schema(description = "Typing Girl 玩家云存档")
 public class ProgressDTO {
+    @Schema(description = "练习草稿版本")
+    private UUID draftVersion;
+    @Schema(description = "暂停时的完整练习现场")
+    private com.fasterxml.jackson.databind.node.ObjectNode draft;
+    @Schema(description = "各课开始次数")
+    private Map<String,Integer> attempts = new HashMap<>();
     @Schema(description = "当前钻石")
     private int diamonds;
     @Schema(description = "陪练卡编号")

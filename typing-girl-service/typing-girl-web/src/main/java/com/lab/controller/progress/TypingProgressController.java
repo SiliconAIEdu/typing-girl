@@ -26,6 +26,13 @@ public class TypingProgressController {
         return Result.successful(typingProgressService.load());
     }
 
+    /** 保存当前账号的练习草稿。 */
+    @Operation(summary = "保存练习草稿及开始次数")
+    @PostMapping("/draft")
+    public Result<java.util.UUID> saveDraft(@Valid @RequestBody DraftParam param) throws JsonProcessingException {
+        return Result.successful(typingProgressService.saveDraft(param));
+    }
+
     /** 结算一次练习。 */
     @Operation(summary = "结算一次练习")
     @PostMapping("/runs")
