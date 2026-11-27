@@ -27,3 +27,7 @@ npm run dev
 
 打开 http://127.0.0.1:4178/ 。开发服务器将 `/typing-girl/api/` 转发至本机 9300。生产环境需在前端域名配置同路径反向代理。local
 和 test 从对应 Nacos 命名空间的 `DEFAULT_GROUP/typing-girl.yaml` 加载共享的 MySQL 和 Redis 配置。
+
+## 测试环境玩家身份与数据
+
+平台服务负责玩家账号、登录和令牌验证。Typing Girl 以 MySQL 用户 `typing_girl` 访问同名库，保存练习记录、进度和玩家设置。

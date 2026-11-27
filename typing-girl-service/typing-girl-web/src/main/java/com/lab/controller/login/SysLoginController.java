@@ -36,8 +36,8 @@ public class SysLoginController {
     @Operation(summary = "查询当前玩家")
     @SecurityRequirement(name = LoginConstants.TOKEN_HEADER)
     @GetMapping("/me")
-    public Result<SysSimpleUserDTO> getCurrentPlayer() {
-        return Result.successful(loginService.getCurrentPlayer());
+    public Result<SysSimpleUserDTO> getCurrentPlayer(@RequestAttribute(LoginConstants.PLAYER_PROFILE) SysSimpleUserDTO player) {
+        return Result.successful(player);
     }
 
     /**

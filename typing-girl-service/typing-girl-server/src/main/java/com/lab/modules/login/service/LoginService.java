@@ -13,14 +13,9 @@ public interface LoginService {
     LoginDTO login(LoginParam param, HttpServletRequest request);
 
     /**
-     * 校验 token 并返回对应玩家 ID。
+     * 校验 token 并返回对应玩家资料。
      */
-    long authenticateToken(String token);
-
-    /**
-     * 获取当前登录玩家。
-     */
-    SysSimpleUserDTO getCurrentPlayer();
+    SysSimpleUserDTO authenticateToken(String token);
 
     /**
      * 撤销当前 token。

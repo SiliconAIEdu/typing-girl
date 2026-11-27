@@ -23,4 +23,8 @@ public class SysSimpleUserDTO {
      */
     @Schema(description = "玩家登录账号")
     private String username;
+
+    /** 玩家在游戏内展示的昵称。 */
+    @Schema(description = "玩家昵称")
+    private String nickname;
 }

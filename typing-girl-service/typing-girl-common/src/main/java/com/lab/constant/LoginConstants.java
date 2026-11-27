@@ -4,6 +4,7 @@ import java.time.Duration;
 
 public final class LoginConstants {
     public static final String TOKEN_HEADER = "token";
+    public static final String PLAYER_PROFILE = "playerProfile";
     public static final String PLAYER_ID = "playerId";
 
     public static final String TOKEN_KEY_PREFIX = "typing-girl:auth:token:";

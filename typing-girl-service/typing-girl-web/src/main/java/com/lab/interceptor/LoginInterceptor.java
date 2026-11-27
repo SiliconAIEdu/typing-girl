@@ -17,7 +17,9 @@ public class LoginInterceptor implements HandlerInterceptor {
      */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-        request.setAttribute(LoginConstants.PLAYER_ID, loginService.authenticateToken(request.getHeader(LoginConstants.TOKEN_HEADER)));
+        com.lab.modules.user.dto.SysSimpleUserDTO player = loginService.authenticateToken(request.getHeader(LoginConstants.TOKEN_HEADER));
+        request.setAttribute(LoginConstants.PLAYER_ID, player.getId());
+        request.setAttribute(LoginConstants.PLAYER_PROFILE, player);
         return true;
     }
 }

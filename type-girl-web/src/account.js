@@ -72,6 +72,7 @@ async function start() {
     const player = await apiRequest(AUTH + 'me', activeToken);
     if (localStorage.getItem(TOKEN) !== activeToken) return location.reload();
     app.dataset.player = player.username;
+    app.dataset.nickname = player.nickname ?? '';
     await import('./app.js');
   } catch (error) {
     showLogin(error.message);
