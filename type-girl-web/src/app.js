@@ -1,4 +1,4 @@
-import { settingsPayload, loadSettings } from './player-settings.js';
+import { settingsPayload, loadSettings, devicePreferences, restoreBackup } from './player-settings.js';
 import { recoverDraft } from './practice-draft.js';
 import { apiRequest } from './account.js';
 import { keyInfo, handsMarkup, fingerNames, fingerColors, fingerForKey } from './fingering.js';
@@ -88,7 +88,7 @@ function applyCloud(snapshot) {
 }
 const accountSettings = (action = '', body) => apiRequest('/typing-girl/api/settings' + action, playerToken, body);
 function applySettings(value) {
-  p.settings = { ...p.settings, hints: value.showFingerHints, confident: value.skipKeyboardPrerequisite, sfx: value.keySoundEnabled };
+  p.settings = { ...p.settings, sound: value.readAloudEnabled ?? true, hints: value.showFingerHints, confident: value.skipKeyboardPrerequisite, sfx: value.keySoundEnabled };
   p.onboarded = value.onboardingCompleted;
 }
 async function submitSettings(button, action, body) {
@@ -106,9 +106,9 @@ async function submitSettings(button, action, body) {
 let legacySettings;
 try {
   const local = JSON.parse(localStorage.getItem(DEVICE_KEY) || localStorage.getItem(STORAGE) || '{}');
-  p.settings = { ...p.settings, ...local.settings };
-  if (Object.hasOwn(local, 'onboarded') || ['confident', 'hints', 'sfx'].some(key => Object.hasOwn(local.settings || {}, key))) {
-    legacySettings = settingsPayload(p.settings, local.onboarded);
+  p.settings = { ...p.settings, ...devicePreferences(local.settings || {}) };
+  if (Object.hasOwn(local, 'onboarded') || ['confident', 'hints', 'sfx', 'sound'].some(key => Object.hasOwn(local.settings || {}, key))) {
+    legacySettings = settingsPayload(local.settings || {}, local.onboarded);
   }
   p.attempts = local.attempts || {};
 } catch {
@@ -133,6 +133,17 @@ if (migrateAttempts || recovered.dirty) {
       p.attempts[id] = Math.max(count, p.attempts[id] || 0);
   }
 }
+try {
+  const device = JSON.parse(localStorage.getItem(DEVICE_KEY));
+  if (device) {
+    device.settings = devicePreferences(p.settings);
+    delete device.onboarded;
+    localStorage.setItem(DEVICE_KEY, JSON.stringify(device));
+  }
+  const backupKey = STORAGE + ':before-restore';
+  const oldBackup = JSON.parse(localStorage.getItem(backupKey));
+  if (oldBackup) localStorage.setItem(backupKey, JSON.stringify(restoreBackup(oldBackup)));
+} catch { saveWarning = '无法更新本机设置缓存。'; }
 if (!p.settings.heartVoiceVersion) p.settings = { ...p.settings, voice: 'heart', heartVoiceVersion: 1 };
 try {
   const raw = recovered.draft;
@@ -147,7 +158,7 @@ try {
 } catch {}
 function save(next) {
   try {
-    const { hints, confident, sfx, ...deviceSettings } = next.settings;
+    const deviceSettings = devicePreferences(next.settings);
     localStorage.setItem(DEVICE_KEY, JSON.stringify({ settings: deviceSettings }));
     p = next;
     saveWarning = '';
@@ -339,10 +350,6 @@ function sayCurrent(manual = false) {
   const l = lesson(),
     t = current();
   if (!l || !t) return;
-  if (manual && !p.settings.sound) {
-    save({ ...p, settings: { ...p.settings, sound: true } });
-    render();
-  }
   if (manual && l.kind === 'keys') {
     s.peek = true;
     draft();
@@ -958,7 +965,7 @@ function overlays() {
   if (modal.type === 'code-paste')
     content = `<div class="eyebrow">PROGRESS CODE</div><h2>粘贴进度码</h2><p>把另一台电脑上复制的进度码粘贴到这里。</p><textarea id="code-input" class="code-box" rows="5" placeholder="LK1.…"></textarea>${button('读取进度码', 'read-code')}`;
   if (modal.type === 'restore')
-    content = `<h2>带回这份成长记录？</h2><p>这份存档有 ${modal.progress.diamonds} 钻石、${Object.keys(modal.progress.cards).length} 位小伙伴。</p><p>恢复后，练习设置将同步到当前账号。成绩、钻石和卡册从云端读取。</p>${button('恢复这份存档', 'confirm-import')}${button('保留当前进度', 'close', '', 'secondary')}`;
+    content = `<h2>恢复这份练习设置？</h2><p>恢复后，练习设置将同步到当前账号。成绩、钻石和卡册从云端读取。</p>${button('恢复这份存档', 'confirm-import')}${button('保留当前进度', 'close', '', 'secondary')}`;
   if (modal.type === 'pack') {
     const c = modal.card;
     content = `<div class="eyebrow">SOMETHING LOVELY IS INSIDE</div><h2>${packStage === 'reveal' ? '你好，新朋友！' : '拆开一份小惊喜。'}</h2><div class="opening-stage ${packStage}"><div class="opening-wrapper"><div class="foil-pack tier-${c.tier}"><div class="tear-strip"></div><small>LUNA & KEYS</small><span class="pack-symbol">☾</span><b>${POOLS[c.tier - 1].title}</b><span class="pack-caption">A LITTLE FRIEND INSIDE</span></div></div><div class="revealed-card tier-${c.tier}">${art(c)}<small>新朋友 · No. ${c.number}</small><h3>${esc(c.zh)}</h3><p class="card-story">${esc(c.story)}</p></div></div>${packStage === 'reveal' ? `<p>已经放进收藏册了。打开卡片，可以请它陪你练习。</p><div class="modal-actions">${button(s && !s.finished ? '继续刚才的练习 →' : '继续练习 →', 'continue')}${button('看看我的收藏 ↗', 'nav', 'data-view="collection"', 'secondary')}</div>` : button('跳过动画', 'skip-pack', '', 'text-button')}`;
@@ -1050,7 +1057,7 @@ document.addEventListener('click', async e => {
   if (a === 'exit')
     navigate(lesson().kind === 'english' ? 'english' : lesson().kind === 'chinese' ? 'chinese' : 'keys');
   if (a === 'sound') {
-    save({ ...p, settings: { ...p.settings, sound: !p.settings.sound } });
+    if (!await submitSettings(b, '/read-aloud?enabled=' + !p.settings.sound, {})) return;
     stopVoice();
     render();
     if (p.settings.sound && view === 'session') sayCurrent();
@@ -1072,7 +1079,11 @@ document.addEventListener('click', async e => {
     refreshTask();
     draft();
   }
-  if (a === 'speak') sayCurrent(true);
+  if (a === 'speak') {
+    if (!p.settings.sound && !await submitSettings(b, '/read-aloud?enabled=true', {})) return;
+    sayCurrent(true);
+    render();
+  }
   if (a === 'english-mode') {
     englishMode = b.dataset.mode;
     render();
@@ -1090,7 +1101,7 @@ document.addEventListener('click', async e => {
     });
   }
   if (a === 'voice-preview') {
-    save({ ...p, settings: { ...p.settings, sound: true } });
+    if (!p.settings.sound && !await submitSettings(b, '/read-aloud?enabled=true', {})) return;
     speak('Hello, I am Luna. Take your time. Let us try F, and J, together.');
   }
   if (a === 'settings') {
@@ -1207,7 +1218,7 @@ document.addEventListener('click', async e => {
         toast('这里还没有恢复前的记录。');
         return;
       }
-      modal = { type: 'restore', progress: parseProgress(raw) };
+      modal = { type: 'restore', progress: restoreBackup(JSON.parse(raw)) };
       render();
     } catch {
       toast('暂时无法读取这份记录。');
@@ -1246,10 +1257,11 @@ document.addEventListener('click', async e => {
   if (a === 'import') $('#import-file').click();
   if (a === 'confirm-import') {
     try {
-      localStorage.setItem(STORAGE + ':before-restore', JSON.stringify(p));
+      const previousSettings = restoreBackup(p);
       const restored = modal.progress;
       if (!await submitSettings(b, '', settingsPayload(restored.settings, restored.onboarded))) return;
-      if (save({ ...p, settings: { ...restored.settings, hints: p.settings.hints, confident: p.settings.confident, sfx: p.settings.sfx, companion: p.settings.companion } })) {
+      localStorage.setItem(STORAGE + ':before-restore', JSON.stringify(previousSettings));
+      if (save({ ...p, settings: { ...p.settings, ...devicePreferences(restored.settings) } })) {
         modal = null;
         render();
         toast('练习设置已恢复。');

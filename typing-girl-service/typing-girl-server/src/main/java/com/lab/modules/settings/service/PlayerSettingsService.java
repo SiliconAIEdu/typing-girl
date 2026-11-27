@@ -25,6 +25,14 @@ public class PlayerSettingsService {
         return mapper.load(id);
     }
 
+    /** 将朗读总开关保存到已认证的账号。 */
+    @Transactional
+    public PlayerSettingsDTO setReadAloud(boolean enabled) {
+        long id = UserUtils.getCurrentUserId();
+        mapper.setReadAloud(id, enabled);
+        return mapper.load(id);
+    }
+
     /** 跳过键位课程时保留该账号其余设置。 */
     @Transactional
     public PlayerSettingsDTO skipKeyboard() {

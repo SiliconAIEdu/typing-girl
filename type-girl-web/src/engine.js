@@ -22,7 +22,7 @@ export const fresh = () => ({
   weak: {},
   attempts: {},
   storySeen: {},
-  settings: { level: 0, sound: true, hints: true },
+  settings: { sound: true, hints: true },
   onboarded: false,
 });
 export function dayKey(date = new Date()) {
@@ -319,7 +319,6 @@ export function parseProgress(raw) {
   if (p.first.some(id => !LESSONS.some(l => l.id === id))) throw Error('课程记录有误。');
   if (
     !p.settings ||
-    ![0, 1, 2].includes(p.settings.level) ||
     typeof p.settings.sound !== 'boolean' ||
     typeof p.settings.hints !== 'boolean'
   )

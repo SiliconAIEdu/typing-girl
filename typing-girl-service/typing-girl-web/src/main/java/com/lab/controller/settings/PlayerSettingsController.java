@@ -32,6 +32,11 @@ public class PlayerSettingsController {
     @PostMapping
     public Result<PlayerSettingsDTO> save(@Valid @RequestBody PlayerSettingsDTO settings) { return Result.successful(service.save(settings, false)); }
 
+    /** 同步朗读按钮，但不影响按键音效。 */
+    @Operation(summary = "设置朗读总开关")
+    @PostMapping("/read-aloud")
+    public Result<PlayerSettingsDTO> setReadAloud(@RequestParam boolean enabled) { return Result.successful(service.setReadAloud(enabled)); }
+
     /** 在课程入口开启跳过键位课。 */
     @Operation(summary = "跳过键位课程前置条件")
     @PostMapping("/skip-keyboard")

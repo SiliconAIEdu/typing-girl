@@ -15,4 +15,6 @@ public class PlayerSettingsDTO {
     private Boolean keySoundEnabled;
     @NotNull
     private Boolean onboardingCompleted;
+    @Schema(description = "朗读总开关，空值表示尚未迁移设备选择，默认开启")
+    private Boolean readAloudEnabled;
 }
