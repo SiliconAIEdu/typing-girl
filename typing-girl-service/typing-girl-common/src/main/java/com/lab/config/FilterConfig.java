@@ -5,6 +5,7 @@ import com.lab.filter.TraceIdFilter;
 import org.springframework.core.Ordered;
 
 import javax.servlet.DispatcherType;
+
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

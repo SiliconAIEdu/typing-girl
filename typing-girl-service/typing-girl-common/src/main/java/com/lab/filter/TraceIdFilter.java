@@ -14,7 +14,9 @@ import java.util.regex.Pattern;
 
 import static com.lab.constant.TraceConstants.TRACE_ID;
 
-/** 在鉴权和异常处理之前绑定流水号，同一请求的后续分派复用该值。 */
+/**
+ * 在鉴权和异常处理之前绑定流水号，同一请求的后续分派复用该值。
+ */
 public class TraceIdFilter extends GenericFilterBean {
     private static final Pattern SAFE_TRACE_ID = Pattern.compile("[A-Za-z0-9._-]{1,128}");
     private static final String REQUEST_ATTRIBUTE = TraceIdFilter.class.getName() + ".traceId";

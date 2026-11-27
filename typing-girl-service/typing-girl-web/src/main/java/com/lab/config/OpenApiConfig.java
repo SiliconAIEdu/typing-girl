@@ -12,4 +12,5 @@ import org.springframework.context.annotation.Configuration;
 @OpenAPIDefinition(info = @Info(title = "typing-girl 玩家服务"))
 @SecurityScheme(name = LoginConstants.TOKEN_HEADER, type = SecuritySchemeType.APIKEY,
         in = SecuritySchemeIn.HEADER, paramName = LoginConstants.TOKEN_HEADER)
-public class OpenApiConfig {}
+public class OpenApiConfig {
+}

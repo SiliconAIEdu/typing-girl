@@ -6,7 +6,6 @@ ENV TZ=Asia/Shanghai
 RUN ln -snf "/usr/share/zoneinfo/$TZ" /etc/localtime && echo "$TZ" > /etc/timezone
 
 WORKDIR /app
-ADD https://arthas.aliyun.com/arthas-boot.jar /arthas-boot.jar
 COPY typing-girl-web/target/typing-girl-web-*.jar /app/app.jar
 
 EXPOSE 9300

@@ -52,7 +52,9 @@ public class LoginServiceImpl implements LoginService {
         }
     }
 
-    /** 校验请求 token，延长有效期并返回玩家 ID。 */
+    /**
+     * 校验请求 token，延长有效期并返回玩家 ID。
+     */
     public long authenticateToken(String token) {
         String id = token == null || token.isBlank() ? null : stringRedisTemplate.opsForValue().getAndExpire(LoginConstants.TOKEN_KEY_PREFIX + token, LoginConstants.TOKEN_IDLE_TIMEOUT);
         if (id == null) {

@@ -9,5 +9,7 @@ public final class PracticeRules {
     public static final int ACCURACY_BONUS = 5, FIRST_BONUS = 10, DAILY_LESSONS = 3, DAILY_BONUS = 15;
     public static final int MAX_DRAFT_LENGTH = 65536, MAX_LESSONS = 512;
     public static final String UUID_PATTERN = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
-    private PracticeRules() {}
+
+    private PracticeRules() {
+    }
 }

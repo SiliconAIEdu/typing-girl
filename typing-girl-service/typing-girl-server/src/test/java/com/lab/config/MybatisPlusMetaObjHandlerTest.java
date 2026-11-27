@@ -20,7 +20,8 @@ class MybatisPlusMetaObjHandlerTest {
     @Test
     void fillsAuditFieldsAcrossSessionChanges() {
         MybatisPlusMetaObjHandler handler = new MybatisPlusMetaObjHandler();
-        BaseEntity entity = new BaseEntity() {};
+        BaseEntity entity = new BaseEntity() {
+        };
         MetaObject metaObject = SystemMetaObject.forObject(entity);
         MockHttpServletRequest request = new MockHttpServletRequest();
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
@@ -41,7 +42,8 @@ class MybatisPlusMetaObjHandlerTest {
         }
         handler.updateFill(metaObject);
         assertEquals(9L, entity.getUpdatedBy());
-        BaseEntity background = new BaseEntity() {};
+        BaseEntity background = new BaseEntity() {
+        };
         handler.insertFill(SystemMetaObject.forObject(background));
         assertNull(background.getCreatedBy());
         assertNotNull(background.getUpdatedTime());

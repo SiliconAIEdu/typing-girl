@@ -12,7 +12,9 @@ import javax.servlet.http.HttpServletResponse;
 public class LoginInterceptor implements HandlerInterceptor {
     private final LoginService loginService;
 
-    /** 在业务处理前验证 token，并记录本次请求的玩家。 */
+    /**
+     * 在业务处理前验证 token，并记录本次请求的玩家。
+     */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         request.setAttribute(LoginConstants.PLAYER_ID, loginService.authenticateToken(request.getHeader(LoginConstants.TOKEN_HEADER)));

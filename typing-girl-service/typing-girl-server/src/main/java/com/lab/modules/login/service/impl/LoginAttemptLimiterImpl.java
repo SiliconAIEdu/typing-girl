@@ -20,7 +20,9 @@ public class LoginAttemptLimiterImpl implements LoginAttemptLimiter {
             new ClassPathResource("redis/reserve_login_attempt.lua"), Boolean.class);
     private final StringRedisTemplate stringRedisTemplate;
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String reserve(String username) {
         String attempt = UUID.randomUUID().toString();
@@ -32,7 +34,9 @@ public class LoginAttemptLimiterImpl implements LoginAttemptLimiter {
         return attempt;
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void releaseSuccessfulAttempt(String username, String attempt) {
         stringRedisTemplate.opsForZSet().remove(LoginConstants.ATTEMPT_KEY_PREFIX + username, attempt);

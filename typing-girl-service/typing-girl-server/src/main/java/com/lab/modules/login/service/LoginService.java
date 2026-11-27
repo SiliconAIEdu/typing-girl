@@ -12,7 +12,9 @@ public interface LoginService {
      */
     LoginDTO login(LoginParam param, HttpServletRequest request);
 
-    /** 校验 token 并返回对应玩家 ID。 */
+    /**
+     * 校验 token 并返回对应玩家 ID。
+     */
     long authenticateToken(String token);
 
     /**

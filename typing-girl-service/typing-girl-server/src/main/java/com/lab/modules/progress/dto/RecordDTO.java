@@ -1,6 +1,7 @@
 package com.lab.modules.progress.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.util.*;
 import javax.validation.constraints.*;
 
@@ -24,4 +25,5 @@ public record RecordDTO(
         @Schema(description = "最长连击") int bestCombo,
         @Schema(description = "篇目") String storyTitle,
         @Schema(description = "奖励钻石") int reward,
-        @Schema(description = "错键分布") Map<String,Integer> errors) {}
+        @Schema(description = "错键分布") Map<String, Integer> errors) {
+}

@@ -4,10 +4,13 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.lab.modules.settings.dto.PlayerSettingsDTO;
 import org.apache.ibatis.reflection.MetaObject;
 import org.junit.jupiter.api.Test;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class PlayerSettingsMappingTest {
-    /** 保存后回读时，MyBatis-Plus 会按下划线列名写入四个属性。 */
+    /**
+     * 保存后回读时，MyBatis-Plus 会按下划线列名写入四个属性。
+     */
     @Test
     void mapsUncheckedSettingsAndCompletedOnboarding() {
         MybatisConfiguration config = new MybatisConfiguration();

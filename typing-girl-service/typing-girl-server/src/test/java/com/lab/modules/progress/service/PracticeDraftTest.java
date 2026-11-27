@@ -9,17 +9,22 @@ import com.lab.modules.progress.entity.TypingProgressEntity;
 import com.lab.modules.progress.mapper.TypingProgressMapper;
 import com.lab.modules.progress.params.DraftParam;
 import com.lab.modules.progress.params.RunParam;
+
 import java.util.Map;
 import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class PracticeDraftTest {
-    /** 验证暂停、另一设备读取、并发旧版本与完成后的清理。 */
+    /**
+     * 验证暂停、另一设备读取、并发旧版本与完成后的清理。
+     */
     @Test
     void resumesAndSettlesOnlyTheCurrentCheckpoint() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
