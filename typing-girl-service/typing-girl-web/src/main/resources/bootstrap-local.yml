@@ -4,11 +4,10 @@ spring:
     activate:
       on-profile: local
     import:
-      - optional:classpath:nacos-credentials.yml
-      - optional:file:./config/nacos-credentials.yml
   cloud:
     nacos:
       username: nacos
+      password: "9438c8517a522166532907ba7e08e82c57be8f002794cd51"
       discovery:
         enabled: true
         server-addr: 43.172.77.208:8848

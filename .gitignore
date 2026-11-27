@@ -3,5 +3,3 @@ node_modules/
 dist/
 *.log
 scripts/*/package-lock.json
-/typing-girl-service/typing-girl-web/src/main/resources/nacos-credentials.yml
-/typing-girl-service/config/nacos-credentials.yml
