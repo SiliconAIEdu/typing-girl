@@ -1,35 +1,9 @@
 package com.lab.modules.login.service;
 
-import com.lab.constant.LoginConstants;
-import lombok.RequiredArgsConstructor;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.script.RedisScript;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
+public interface LoginAttemptLimiter {
+    /** 为本次登录占用一次尝试额度，返回用于成功后释放的标识。 */
+    String reserve(String username);
 
-import java.util.List;
-import java.util.UUID;
-
-@Service
-@RequiredArgsConstructor
-public class LoginAttemptLimiter {
-    private static final RedisScript<Boolean> RESERVE = RedisScript.of(
-            new ClassPathResource("redis/reserve_login_attempt.lua"), Boolean.class);
-    private final StringRedisTemplate stringRedisTemplate;
-
-    public String reserve(String username) {
-        String attempt = UUID.randomUUID().toString();
-        Boolean allowed = stringRedisTemplate.execute(RESERVE, List.of(LoginConstants.ATTEMPT_KEY_PREFIX + username),
-                String.valueOf(LoginConstants.MAX_ATTEMPTS), String.valueOf(LoginConstants.ATTEMPT_WINDOW_SECONDS), attempt);
-        if (!Boolean.TRUE.equals(allowed)) {
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
-        }
-        return attempt;
-    }
-
-    public void releaseSuccessfulAttempt(String username, String attempt) {
-        stringRedisTemplate.opsForZSet().remove(LoginConstants.ATTEMPT_KEY_PREFIX + username, attempt);
-    }
+    /** 登录成功后释放此次尝试占用的额度。 */
+    void releaseSuccessfulAttempt(String username, String attempt);
 }

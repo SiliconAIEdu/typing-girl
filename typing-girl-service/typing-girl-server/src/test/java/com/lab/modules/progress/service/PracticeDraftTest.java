@@ -26,30 +26,30 @@ class PracticeDraftTest {
         request.setAttribute(LoginConstants.PLAYER_ID, 7L);
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
         try {
-            ObjectMapper json = new ObjectMapper();
-            TypingProgressMapper mapper = mock(TypingProgressMapper.class);
+            ObjectMapper objectMapper = new ObjectMapper();
+            TypingProgressMapper typingProgressMapper = mock(TypingProgressMapper.class);
             TypingProgressEntity row = new TypingProgressEntity();
             row.setSnapshot("{}");
-            when(mapper.selectById(7L)).thenReturn(row);
-            when(mapper.updateById(any(TypingProgressEntity.class))).thenAnswer(call -> {
+            when(typingProgressMapper.selectById(7L)).thenReturn(row);
+            when(typingProgressMapper.updateById(any(TypingProgressEntity.class))).thenAnswer(call -> {
                 row.setSnapshot(call.getArgument(0, TypingProgressEntity.class).getSnapshot());
                 return 1;
             });
-            TypingProgressService service = new TypingProgressServiceImpl(mapper, json, new GameCatalog(json));
+            TypingProgressService typingProgressService = new TypingProgressServiceImpl(typingProgressMapper, objectMapper, new GameCatalog(objectMapper));
             UUID run = UUID.randomUUID();
-            ObjectNode draft = json.createObjectNode().put("runId", run.toString()).put("lessonId", "key-home").put("task", 0).put("offset", 1);
+            ObjectNode draft = objectMapper.createObjectNode().put("runId", run.toString()).put("lessonId", "key-home").put("task", 0).put("offset", 1);
             draft.putArray("tasks").addObject().put("text", "fj");
             DraftParam save = new DraftParam(null, UUID.randomUUID(), Map.of("key-home", 1), draft);
-            assertEquals(save.version(), service.saveDraft(save));
-            assertEquals(save.version(), service.saveDraft(save));
-            assertEquals(draft, service.load().getDraft());
-            assertThrows(GlobalException.class, () -> service.saveDraft(new DraftParam(null, UUID.randomUUID(), Map.of(), null)));
-            service.settle(new RunParam(UUID.randomUUID(), "key-home", 1, 0, 1, 0, true, Map.of(), 1, null));
-            assertEquals(draft, service.load().getDraft());
-            service.settle(new RunParam(run, "key-home", 2, 0, 2, 0, true, Map.of(), 2, null));
-            assertNull(service.load().getDraft());
-            assertNotEquals(save.version(), service.load().getDraftVersion());
-            assertEquals(1, service.load().getAttempts().get("key-home"));
+            assertEquals(save.version(), typingProgressService.saveDraft(save));
+            assertEquals(save.version(), typingProgressService.saveDraft(save));
+            assertEquals(draft, typingProgressService.load().getDraft());
+            assertThrows(GlobalException.class, () -> typingProgressService.saveDraft(new DraftParam(null, UUID.randomUUID(), Map.of(), null)));
+            typingProgressService.settle(new RunParam(UUID.randomUUID(), "key-home", 1, 0, 1, 0, true, Map.of(), 1, null));
+            assertEquals(draft, typingProgressService.load().getDraft());
+            typingProgressService.settle(new RunParam(run, "key-home", 2, 0, 2, 0, true, Map.of(), 2, null));
+            assertNull(typingProgressService.load().getDraft());
+            assertNotEquals(save.version(), typingProgressService.load().getDraftVersion());
+            assertEquals(1, typingProgressService.load().getAttempts().get("key-home"));
         } finally {
             RequestContextHolder.resetRequestAttributes();
         }
