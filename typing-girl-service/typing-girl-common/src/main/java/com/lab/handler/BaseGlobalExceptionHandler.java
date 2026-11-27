@@ -10,7 +10,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.http.converter.HttpMessageNotWritableException;
 import org.springframework.validation.BindException;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -116,8 +115,15 @@ public class BaseGlobalExceptionHandler {
         return error(response, HttpStatus.CONFLICT, "记录已存在");
     }
 
-    /** 内部异常仅在服务端记录完整堆栈。 */
-    @ExceptionHandler({ConversionNotSupportedException.class, HttpMessageNotWritableException.class, MissingPathVariableException.class, Exception.class})
+    /** 服务端转换配置或路径绑定错误优先于父类型的参数错误处理。 */
+    @ExceptionHandler({ConversionNotSupportedException.class, MissingPathVariableException.class})
+    public Result<String> handleServerBindingError(Exception ex, HttpServletResponse response) {
+        // 按内部错误记录并返回 500。
+        return handleUnexpected(ex, response);
+    }
+
+    /** 未匹配到专用处理器的异常统一记录并返回 500。 */
+    @ExceptionHandler(Exception.class)
     public Result<String> handleUnexpected(Exception ex, HttpServletResponse response) {
         log.error("请求处理失败", ex);
         // 对外隐藏内部细节。
