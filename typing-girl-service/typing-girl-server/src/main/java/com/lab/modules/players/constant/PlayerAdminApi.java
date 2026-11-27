@@ -2,7 +2,7 @@ package com.lab.modules.players.constant;
 
 
 public final class PlayerAdminApi {
-    public static final String INTERNAL = "/api/internal/players";
+    public static final String PLAYERS = "/api/players";
     public static final String ADMIN = "/api/players";
     public static final String KEY_HEADER = "X-Campus-Service-Key";
     public static final String OPERATOR_HEADER = "X-Campus-Admin-Id";

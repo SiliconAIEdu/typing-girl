@@ -3,7 +3,7 @@ package com.lab.handler;
 import com.lab.web.domain.Result;
 import com.lab.exception.GlobalException;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletResponse;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -15,11 +15,12 @@ class BaseGlobalExceptionHandlerTest {
     void returnsOnlyPublicBusinessError() {
         IllegalStateException cause = new IllegalStateException("private cause");
         GlobalException exception = new GlobalException(10001, cause, "username").setDetailMessage("private details");
-        ResponseEntity<Result<Void>> response = new BaseGlobalExceptionHandler().handleGlobalException(exception);
-        assertEquals(400, response.getStatusCodeValue());
-        assertEquals(10001, response.getBody().getCode());
-        assertTrue(response.getBody().getMsg().contains("username"));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        Result<String> result = new BaseGlobalExceptionHandler().handleGlobalException(exception, response);
+        assertEquals(400, response.getStatus());
+        assertEquals(10001, result.getCode());
+        assertTrue(result.getMsg().contains("username"));
         assertSame(cause, exception.getCause());
-        assertFalse(response.getBody().getMsg().contains("private"));
+        assertFalse(result.getMsg().contains("private"));
     }
 }

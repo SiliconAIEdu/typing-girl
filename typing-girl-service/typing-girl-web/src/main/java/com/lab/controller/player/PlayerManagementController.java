@@ -15,7 +15,7 @@ import com.lab.modules.players.service.PlayerAccountService;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping(PlayerAdminApi.INTERNAL)
+@RequestMapping(PlayerAdminApi.PLAYERS)
 public class PlayerManagementController {
     private final PlayerAccountService playerAccountService;
 

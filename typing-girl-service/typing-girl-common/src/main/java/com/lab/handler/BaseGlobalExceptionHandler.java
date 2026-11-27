@@ -1,84 +1,132 @@
 package com.lab.handler;
 
-import com.lab.web.domain.Result;
 import com.lab.exception.GlobalException;
+import com.lab.web.domain.Result;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.ConversionNotSupportedException;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.http.*;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.context.request.WebRequest;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
-
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.http.converter.HttpMessageNotWritableException;
 import org.springframework.validation.BindException;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingPathVariableException;
+import org.springframework.web.bind.ServletRequestBindingException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.NoHandlerFoundException;
 
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.ConstraintViolationException;
 import java.util.stream.Collectors;
 
 @Slf4j
 @RestControllerAdvice
-public class BaseGlobalExceptionHandler extends ResponseEntityExceptionHandler {
-    /**
-     * 统一 MVC 异常响应，保留框架生成的 Allow 等协议头。
-     */
-    @Override
-    protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers, HttpStatus status, WebRequest request) {
-        if (status.is5xxServerError()) {
-            log.error("MVC 请求处理失败", ex);
-        }
-        String message = status.getReasonPhrase();
-        if (ex instanceof BindException validation) {
-            message = validation.getBindingResult().getFieldErrors().stream().map(error -> error.getField() + ": " + error.getDefaultMessage()).collect(Collectors.joining("; "));
-        }
-        return new ResponseEntity<>(new Result<Void>().error(status.value(), message), headers, status);
-    }
-
-    /**
-     * 公开业务错误码和提示，内部明细与异常原因仅供服务端排查。
-     */
+public class BaseGlobalExceptionHandler {
+    /** 返回公开业务码，隐藏内部排查信息。 */
     @ExceptionHandler(GlobalException.class)
-    public ResponseEntity<Result<Void>> handleGlobalException(GlobalException ex) {
+    public Result<String> handleGlobalException(GlobalException ex, HttpServletResponse response) {
         HttpStatus status = HttpStatus.resolve(ex.getCode());
-        if (status == null || !status.isError()) {
-            status = HttpStatus.BAD_REQUEST;
-        }
-        if (status.is5xxServerError()) {
+        response.setStatus(status != null && status.isError() ? status.value() : HttpStatus.BAD_REQUEST.value());
+        if (status != null && status.is5xxServerError()) {
             log.error("业务处理失败，错误码 {}", ex.getCode(), ex);
         }
-        return ResponseEntity.status(status).body(new Result<Void>().error(ex.getCode(), ex.getMsg()));
+        return new Result<String>().error(ex.getCode(), ex.getMsg());
     }
 
-    /**
-     * 保留认证和会话逻辑给出的状态码。
-     */
+    /** 保留认证、限流和上下游服务的 HTTP 状态与响应头。 */
     @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<Result<Void>> handleStatus(ResponseStatusException ex) {
-        HttpStatus status = ex.getStatus();
-        return new ResponseEntity<>(new Result<Void>().error(status.value(), status.getReasonPhrase()), ex.getResponseHeaders(), status);
+    public Result<String> handleStatus(ResponseStatusException ex, HttpServletResponse response) {
+        ex.getResponseHeaders().forEach((name, values) -> values.forEach(value -> response.addHeader(name, value)));
+        if (ex.getStatus().is5xxServerError()) {
+            log.error("服务请求失败，状态码 {}", ex.getStatus().value(), ex);
+        }
+        // 异常原因可能含上游细节，仅向客户端公开标准提示。
+        return error(response, ex.getStatus(), ex.getStatus().getReasonPhrase());
     }
 
-    /**
-     * 请求参数不符合约束。
-     */
-    @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<Result<Void>> handleInvalidParameter() {
-        return ResponseEntity.badRequest().body(new Result<Void>().error(HttpStatus.BAD_REQUEST.value(), "参数校验失败"));
+    /** 方法不匹配时保留客户端可用的请求方式。 */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public Result<String> handleUnsupportedMethod(HttpRequestMethodNotSupportedException ex, HttpServletResponse response) {
+        if (ex.getSupportedMethods() != null) {
+            response.setHeader(HttpHeaders.ALLOW, String.join(", ", ex.getSupportedMethods()));
+        }
+        // 保留 HTTP 405 和统一结果体。
+        return error(response, HttpStatus.METHOD_NOT_ALLOWED, "请求方式不支持");
     }
 
-    /**
-     * 数据唯一约束冲突。
-     */
+    /** 返回字段校验提示，不包含提交的值。 */
+    @ExceptionHandler(BindException.class)
+    public Result<String> handleValidation(BindException ex, HttpServletResponse response) {
+        String message = ex.getBindingResult().getFieldErrors().stream().map(field -> field.getField() + ": " + field.getDefaultMessage()).collect(Collectors.joining("; "));
+        // 返回可以定位到字段的错误。
+        return error(response, HttpStatus.BAD_REQUEST, message);
+    }
+
+    /** 请求体、类型或约束错误统一归为无效参数。 */
+    @ExceptionHandler({IllegalArgumentException.class, ConstraintViolationException.class, HttpMessageNotReadableException.class, TypeMismatchException.class, ServletRequestBindingException.class, MissingServletRequestPartException.class})
+    public Result<String> handleInvalidParameter(HttpServletResponse response) {
+        // 隐藏原始参数和反序列化细节。
+        return error(response, HttpStatus.BAD_REQUEST, "参数校验失败");
+    }
+
+    /** 返回服务器支持的请求媒体类型。 */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public Result<String> handleUnsupportedMedia(HttpMediaTypeNotSupportedException ex, HttpServletResponse response) {
+        if (!ex.getSupportedMediaTypes().isEmpty()) {
+            response.setHeader(HttpHeaders.ACCEPT, MediaType.toString(ex.getSupportedMediaTypes()));
+        }
+        // 保留媒体类型错误状态。
+        return error(response, HttpStatus.UNSUPPORTED_MEDIA_TYPE, "请求媒体类型不支持");
+    }
+
+    /** 客户端要求的响应格式不可用。 */
+    @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
+    public Result<String> handleNotAcceptable(HttpServletResponse response) {
+        // 返回内容协商状态。
+        return error(response, HttpStatus.NOT_ACCEPTABLE, "响应媒体类型不支持");
+    }
+
+    /** 未匹配到接口。 */
+    @ExceptionHandler(NoHandlerFoundException.class)
+    public Result<String> handleNotFound(HttpServletResponse response) {
+        // 返回资源不存在的状态。
+        return error(response, HttpStatus.NOT_FOUND, "接口不存在");
+    }
+
+    /** 异步请求超过服务器等待时限。 */
+    @ExceptionHandler(AsyncRequestTimeoutException.class)
+    public Result<String> handleTimeout(HttpServletResponse response) {
+        // 客户端可稍后重试。
+        return error(response, HttpStatus.SERVICE_UNAVAILABLE, "请求超时");
+    }
+
+    /** 数据唯一约束冲突。 */
     @ExceptionHandler(DuplicateKeyException.class)
-    public ResponseEntity<Result<Void>> handleDuplicateKey() {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(new Result<Void>().error(HttpStatus.CONFLICT.value(), "记录已存在"));
+    public Result<String> handleDuplicateKey(HttpServletResponse response) {
+        // 保留已有记录冲突的含义。
+        return error(response, HttpStatus.CONFLICT, "记录已存在");
     }
 
-    /**
-     * 未预期异常仅在服务端保留堆栈。
-     */
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<Result<Void>> handleUnexpected(Exception ex) {
+    /** 内部异常仅在服务端记录完整堆栈。 */
+    @ExceptionHandler({ConversionNotSupportedException.class, HttpMessageNotWritableException.class, MissingPathVariableException.class, Exception.class})
+    public Result<String> handleUnexpected(Exception ex, HttpServletResponse response) {
         log.error("请求处理失败", ex);
-        return ResponseEntity.internalServerError().body(new Result<Void>().error(HttpStatus.INTERNAL_SERVER_ERROR.value(), "服务内部错误"));
+        // 对外隐藏内部细节。
+        return error(response, HttpStatus.INTERNAL_SERVER_ERROR, "服务内部错误");
+    }
+
+    /** 同步设置 HTTP 状态与 Result 业务码。 */
+    private Result<String> error(HttpServletResponse response, HttpStatus status, String message) {
+        response.setStatus(status.value());
+        return new Result<String>().error(status.value(), message);
     }
 }

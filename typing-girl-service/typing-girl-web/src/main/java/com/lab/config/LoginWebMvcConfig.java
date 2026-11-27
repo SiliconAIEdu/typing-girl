@@ -18,7 +18,7 @@ public class LoginWebMvcConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        String internal = PlayerAdminApi.INTERNAL + "/**";
+        String internal = PlayerAdminApi.PLAYERS + "/**";
         registry.addInterceptor(playerAdminInterceptor).addPathPatterns(internal);
         registry.addInterceptor(new LoginInterceptor(loginService))
                 .addPathPatterns("/api/**")
