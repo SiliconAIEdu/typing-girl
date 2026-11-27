@@ -36,6 +36,8 @@ a,
 input {
   outline-offset: 5px;
 }
+#welcome-title:focus { outline: none; }
+
 button:focus-visible,
 a:focus-visible,
 input:focus-visible {

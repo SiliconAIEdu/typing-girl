@@ -926,7 +926,7 @@ function overlays() {
   if (!modal) return '';
   let content = '';
   if (modal.type === 'onboard' || modal.type === 'settings')
-    content = `<span class="modal-symbol">✧</span><div class="eyebrow">MAKE THIS SPACE YOURS</div><h2>${modal.type === 'onboard' ? '你好，我是 Luna。' : '找到舒服的节奏。'}</h2><p>从两个键开始。认识词语，写好句子，慢慢读懂完整的故事。</p><div class="welcome-path"><span>词汇积累</span><b>→</b><span>短语与句子</span><b>→</b><span>文章阅读</span></div><label class="setting-toggle"><input id="default-hints" type="checkbox" ${p.settings.hints ? 'checked' : ''}> 开始练习时显示双手指法提示</label><p class="small-note">先跟着亮起的小肉垫练。打得准了，Luna 会慢慢收起提示。</p><label class="setting-toggle"><input id="confident" type="checkbox" ${p.settings.confident ? 'checked' : ''}> 我已经会用键盘打字，英语和中文课不用等键位课</label><label class="setting-toggle"><input id="sfx" type="checkbox" ${p.settings.sfx !== false ? 'checked' : ''}> 按键音效（按对、按错、完成时的小声音）</label>${button(modal.type === 'onboard' ? '这是我的小天地 →' : '保存设置', 'welcome')}`;
+    content = `<span class="modal-symbol">✧</span><div class="eyebrow">MAKE THIS SPACE YOURS</div><h2${modal.type === 'onboard' ? ' id="welcome-title" tabindex="-1"' : ''}>${modal.type === 'onboard' ? '你好，我是 Luna。' : '找到舒服的节奏。'}</h2><p>从两个键开始。认识词语，写好句子，慢慢读懂完整的故事。</p><div class="welcome-path"><span>词汇积累</span><b>→</b><span>短语与句子</span><b>→</b><span>文章阅读</span></div><label class="setting-toggle"><input id="default-hints" type="checkbox" ${p.settings.hints ? 'checked' : ''}> 开始练习时显示双手指法提示</label><p class="small-note">先跟着亮起的小肉垫练。打得准了，Luna 会慢慢收起提示。</p><label class="setting-toggle"><input id="confident" type="checkbox" ${p.settings.confident ? 'checked' : ''}> 我已经会用键盘打字，英语和中文课不用等键位课</label><label class="setting-toggle"><input id="sfx" type="checkbox" ${p.settings.sfx !== false ? 'checked' : ''}> 按键音效（按对、按错、完成时的小声音）</label>${button(modal.type === 'onboard' ? '这是我的小天地 →' : '保存设置', 'welcome')}`;
   if (modal.type === 'article-picker') {
     const l = LESSONS.find(x => x.id === modal.id),
       u = courseUnit(l),
@@ -999,7 +999,8 @@ function render() {
       if (input && lesson().kind === 'edit') input.setSelectionRange(input.value.length, input.value.length);
     }
   }
-  if (modal || (s?.paused && view === 'session')) $('.modal button')?.focus({ preventScroll: true });
+  if (modal?.type === 'onboard') $('#welcome-title').focus({ preventScroll: true });
+  else if (modal || (s?.paused && view === 'session')) $('.modal button')?.focus({ preventScroll: true });
 }
 async function exportSave() {
   const blob = new Blob(
