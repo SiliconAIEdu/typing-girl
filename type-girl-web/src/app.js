@@ -1,3 +1,4 @@
+import { settingsPayload, loadSettings } from './player-settings.js';
 import { recoverDraft } from './practice-draft.js';
 import { apiRequest } from './account.js';
 import { keyInfo, handsMarkup, fingerNames, fingerColors, fingerForKey } from './fingering.js';
@@ -85,15 +86,37 @@ function applyCloud(snapshot) {
   for (const [id, n] of Object.entries(p.attempts)) attempts[id] = Math.max(n, attempts[id] || 0);
   p = { ...p, ...progress, attempts, settings: { ...p.settings, companion } };
 }
+const accountSettings = (action = '', body) => apiRequest('/typing-girl/api/settings' + action, playerToken, body);
+function applySettings(value) {
+  p.settings = { ...p.settings, hints: value.showFingerHints, confident: value.skipKeyboardPrerequisite, sfx: value.keySoundEnabled };
+  p.onboarded = value.onboardingCompleted;
+}
+async function submitSettings(button, action, body) {
+  button.disabled = true;
+  try {
+    applySettings(await accountSettings(action, body));
+    return true;
+  } catch (error) {
+    toast(error.message);
+    return false;
+  } finally {
+    button.disabled = false;
+  }
+}
+let legacySettings;
 try {
   const local = JSON.parse(localStorage.getItem(DEVICE_KEY) || localStorage.getItem(STORAGE) || '{}');
   p.settings = { ...p.settings, ...local.settings };
-  p.onboarded = !!local.onboarded;
+  if (Object.hasOwn(local, 'onboarded') || ['confident', 'hints', 'sfx'].some(key => Object.hasOwn(local.settings || {}, key))) {
+    legacySettings = settingsPayload(p.settings, local.onboarded);
+  }
   p.attempts = local.attempts || {};
 } catch {
   saveWarning = '无法读取本机设置。';
 }
-const snapshot = await cloud();
+const [snapshot, storedSettings] = await Promise.all([cloud(), accountSettings()]);
+const initialSettings = await loadSettings(storedSettings, legacySettings, accountSettings);
+if (initialSettings) applySettings(initialSettings);
 const legacyAttempts = p.attempts;
 applyCloud(snapshot);
 const draftKey = STORAGE + ':session';
@@ -124,7 +147,8 @@ try {
 } catch {}
 function save(next) {
   try {
-    localStorage.setItem(DEVICE_KEY, JSON.stringify({ settings: next.settings, onboarded: next.onboarded }));
+    const { hints, confident, sfx, ...deviceSettings } = next.settings;
+    localStorage.setItem(DEVICE_KEY, JSON.stringify({ settings: deviceSettings }));
     p = next;
     saveWarning = '';
     return true;
@@ -878,7 +902,7 @@ function journeyPage() {
       )
       .join(
         '',
-      )}</tbody></table></div></section>${parentReport()}<section class="backup-panel"><div><span class="eyebrow">KEEP YOUR LITTLE WORLD</span><h2>把成长装进口袋</h2><p>登录同一账号即可同步成绩和卡册。可导出备份，或从旧存档恢复本机设置。</p></div><div>${button('复制进度码', 'copy-code', '', 'secondary')}${button('粘贴进度码', 'paste-code', '', 'secondary')}${button('导出存档 ↓', 'export', '', 'text-button')}${button('恢复存档 ↑', 'import', '', 'text-button')}${button('找回恢复前的记录', 'undo-import', '', 'text-button')}<input type="file" id="import-file" accept="application/json,.json" hidden></div></section>`
+      )}</tbody></table></div></section>${parentReport()}<section class="backup-panel"><div><span class="eyebrow">KEEP YOUR LITTLE WORLD</span><h2>把成长装进口袋</h2><p>登录同一账号即可同步成绩和卡册。可导出备份，或从旧存档恢复练习设置。</p></div><div>${button('复制进度码', 'copy-code', '', 'secondary')}${button('粘贴进度码', 'paste-code', '', 'secondary')}${button('导出存档 ↓', 'export', '', 'text-button')}${button('恢复存档 ↑', 'import', '', 'text-button')}${button('找回恢复前的记录', 'undo-import', '', 'text-button')}<input type="file" id="import-file" accept="application/json,.json" hidden></div></section>`
   );
 }
 function parentReport() {
@@ -934,7 +958,7 @@ function overlays() {
   if (modal.type === 'code-paste')
     content = `<div class="eyebrow">PROGRESS CODE</div><h2>粘贴进度码</h2><p>把另一台电脑上复制的进度码粘贴到这里。</p><textarea id="code-input" class="code-box" rows="5" placeholder="LK1.…"></textarea>${button('读取进度码', 'read-code')}`;
   if (modal.type === 'restore')
-    content = `<h2>带回这份成长记录？</h2><p>这份存档有 ${modal.progress.diamonds} 钻石、${Object.keys(modal.progress.cards).length} 位小伙伴。</p><p>恢复仅应用本机练习设置。成绩、钻石和卡册从云端读取。</p>${button('恢复这份存档', 'confirm-import')}${button('保留当前进度', 'close', '', 'secondary')}`;
+    content = `<h2>带回这份成长记录？</h2><p>这份存档有 ${modal.progress.diamonds} 钻石、${Object.keys(modal.progress.cards).length} 位小伙伴。</p><p>恢复后，练习设置将同步到当前账号。成绩、钻石和卡册从云端读取。</p>${button('恢复这份存档', 'confirm-import')}${button('保留当前进度', 'close', '', 'secondary')}`;
   if (modal.type === 'pack') {
     const c = modal.card;
     content = `<div class="eyebrow">SOMETHING LOVELY IS INSIDE</div><h2>${packStage === 'reveal' ? '你好，新朋友！' : '拆开一份小惊喜。'}</h2><div class="opening-stage ${packStage}"><div class="opening-wrapper"><div class="foil-pack tier-${c.tier}"><div class="tear-strip"></div><small>LUNA & KEYS</small><span class="pack-symbol">☾</span><b>${POOLS[c.tier - 1].title}</b><span class="pack-caption">A LITTLE FRIEND INSIDE</span></div></div><div class="revealed-card tier-${c.tier}">${art(c)}<small>新朋友 · No. ${c.number}</small><h3>${esc(c.zh)}</h3><p class="card-story">${esc(c.story)}</p></div></div>${packStage === 'reveal' ? `<p>已经放进收藏册了。打开卡片，可以请它陪你练习。</p><div class="modal-actions">${button(s && !s.finished ? '继续刚才的练习 →' : '继续练习 →', 'continue')}${button('看看我的收藏 ↗', 'nav', 'data-view="collection"', 'secondary')}</div>` : button('跳过动画', 'skip-pack', '', 'text-button')}`;
@@ -1073,16 +1097,8 @@ document.addEventListener('click', async e => {
     render();
   }
   if (a === 'welcome') {
-    save({
-      ...p,
-      onboarded: true,
-      settings: {
-        ...p.settings,
-        hints: $('#default-hints').checked,
-        confident: !!$('#confident')?.checked,
-        sfx: !!$('#sfx')?.checked,
-      },
-    });
+    const values = { hints: $('#default-hints').checked, confident: $('#confident').checked, sfx: $('#sfx').checked };
+    if (!await submitSettings(b, '', settingsPayload(values, true))) return;
     modal = null;
     render();
   }
@@ -1134,7 +1150,7 @@ document.addEventListener('click', async e => {
     else start(recommendation(p).id);
   }
   if (a === 'gate-skip') {
-    save({ ...p, settings: { ...p.settings, confident: true } });
+    if (!await submitSettings(b, '/skip-keyboard', {})) return;
     modal = null;
     toast('好的，之后不再提醒。可以在「成长足迹 → 练习设置」里改回来。');
     start(b.dataset.id);
@@ -1230,10 +1246,12 @@ document.addEventListener('click', async e => {
   if (a === 'confirm-import') {
     try {
       localStorage.setItem(STORAGE + ':before-restore', JSON.stringify(p));
-      if (save({ ...p, onboarded: modal.progress.onboarded, settings: { ...modal.progress.settings, companion: p.settings.companion } })) {
+      const restored = modal.progress;
+      if (!await submitSettings(b, '', settingsPayload(restored.settings, restored.onboarded))) return;
+      if (save({ ...p, settings: { ...restored.settings, hints: p.settings.hints, confident: p.settings.confident, sfx: p.settings.sfx, companion: p.settings.companion } })) {
         modal = null;
         render();
-        toast('本机练习设置已恢复。');
+        toast('练习设置已恢复。');
       }
     } catch {
       toast('没有保存成功，当前进度保持不变。');
