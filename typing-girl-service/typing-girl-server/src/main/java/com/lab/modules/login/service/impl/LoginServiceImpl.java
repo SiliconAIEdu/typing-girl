@@ -24,7 +24,7 @@ public class LoginServiceImpl implements LoginService {
     private final RestTemplate restTemplate;
 
     /** 仅在服务端向平台传递游戏凭据。 */
-    public LoginServiceImpl(RestTemplateBuilder builder, @Value("${campus.platform-url:http://127.0.0.1:9310/lucky-campus-admin}") String platformUrl, @Value("${campus.service-key:}") String key) {
+    public LoginServiceImpl(RestTemplateBuilder builder, @Value("${campus.platform-url:http://127.0.0.1:9310/lucky-campus-platform}") String platformUrl, @Value("${campus.service-key:}") String key) {
         restTemplate = builder.rootUri(platformUrl + GAME_AUTH_PATH).defaultHeader(SERVICE_KEY_HEADER, key).setConnectTimeout(CONNECT_TIMEOUT).setReadTimeout(READ_TIMEOUT).build();
     }
 
