@@ -21,7 +21,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class LoginServiceImpl implements LoginService {
     private final SysUserService sysUserService;
-    private final StringRedisTemplate redis;
+    private final StringRedisTemplate stringRedisTemplate;
 
     /**
      * 校验玩家凭据并签发随机 token。
@@ -29,7 +29,7 @@ public class LoginServiceImpl implements LoginService {
     public LoginDTO login(LoginParam param, HttpServletRequest request) {
         SysSimpleUserDTO player = sysUserService.authenticate(param.username(), param.password());
         String token = UUID.randomUUID().toString();
-        redis.opsForValue().set(LoginConstants.TOKEN_KEY_PREFIX + token, Long.toString(player.getId()), LoginConstants.TOKEN_IDLE_TIMEOUT);
+        stringRedisTemplate.opsForValue().set(LoginConstants.TOKEN_KEY_PREFIX + token, Long.toString(player.getId()), LoginConstants.TOKEN_IDLE_TIMEOUT);
         // 切换账号后撤销原 token。
         logout(request);
         return new LoginDTO(player, token);
@@ -48,13 +48,13 @@ public class LoginServiceImpl implements LoginService {
     public void logout(HttpServletRequest request) {
         String token = request.getHeader(LoginConstants.TOKEN_HEADER);
         if (token != null && !token.isBlank()) {
-            redis.delete(LoginConstants.TOKEN_KEY_PREFIX + token);
+            stringRedisTemplate.delete(LoginConstants.TOKEN_KEY_PREFIX + token);
         }
     }
 
     /** 校验请求 token，延长有效期并返回玩家 ID。 */
     public long authenticateToken(String token) {
-        String id = token == null || token.isBlank() ? null : redis.opsForValue().getAndExpire(LoginConstants.TOKEN_KEY_PREFIX + token, LoginConstants.TOKEN_IDLE_TIMEOUT);
+        String id = token == null || token.isBlank() ? null : stringRedisTemplate.opsForValue().getAndExpire(LoginConstants.TOKEN_KEY_PREFIX + token, LoginConstants.TOKEN_IDLE_TIMEOUT);
         if (id == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }

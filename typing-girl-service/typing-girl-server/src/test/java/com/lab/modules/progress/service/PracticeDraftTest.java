@@ -3,6 +3,7 @@ package com.lab.modules.progress.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.lab.constant.LoginConstants;
+import com.lab.modules.progress.service.impl.TypingProgressServiceImpl;
 import com.lab.exception.GlobalException;
 import com.lab.modules.progress.entity.TypingProgressEntity;
 import com.lab.modules.progress.mapper.TypingProgressMapper;
@@ -34,7 +35,7 @@ class PracticeDraftTest {
                 row.setSnapshot(call.getArgument(0, TypingProgressEntity.class).getSnapshot());
                 return 1;
             });
-            TypingProgressService service = new TypingProgressService(mapper, json, new GameCatalog(json));
+            TypingProgressService service = new TypingProgressServiceImpl(mapper, json, new GameCatalog(json));
             UUID run = UUID.randomUUID();
             ObjectNode draft = json.createObjectNode().put("runId", run.toString()).put("lessonId", "key-home").put("task", 0).put("offset", 1);
             draft.putArray("tasks").addObject().put("text", "fj");

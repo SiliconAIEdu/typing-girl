@@ -20,7 +20,7 @@ public class StartCommandLineRunner implements CommandLineRunner {
     private static final String DOC_PATH = "/doc.html";
     private static final String WEB_RESOURCES = "classpath:/META-INF/resources";
 
-    private final WebApplicationContext applicationContext;
+    private final WebApplicationContext webApplicationContext;
     private final ServerProperties serverProperties;
 
     /**
@@ -28,7 +28,7 @@ public class StartCommandLineRunner implements CommandLineRunner {
      */
     @Override
     public void run(String... args) {
-        Environment environment = applicationContext.getEnvironment();
+        Environment environment = webApplicationContext.getEnvironment();
         String port = environment.getProperty(LOCAL_PORT);
         // 仅在内嵌服务器实际监听后发布访问地址。
         if (port == null) {
@@ -37,8 +37,8 @@ public class StartCommandLineRunner implements CommandLineRunner {
         String[] profiles = environment.getActiveProfiles();
         String profileNames = String.join(",", profiles.length == 0 ? environment.getDefaultProfiles() : profiles);
         String scheme = serverProperties.getSsl() != null && serverProperties.getSsl().isEnabled() ? "https" : "http";
-        String baseUrl = scheme + "://localhost:" + port + applicationContext.getServletContext().getContextPath();
-        String docs = applicationContext.getResource(WEB_RESOURCES + DOC_PATH).exists() ? "\n\tSwagger: " + baseUrl + DOC_PATH : "";
-        log.info("\n----------------------------------------------------------\n\tApplication 【{}】 is running!\n\tActive Profiles: {}\n\tLocal: {}/{}\n----------------------------------------------------------", environment.getProperty(APPLICATION_NAME, applicationContext.getApplicationName()), profileNames, baseUrl, docs);
+        String baseUrl = scheme + "://localhost:" + port + webApplicationContext.getServletContext().getContextPath();
+        String docs = webApplicationContext.getResource(WEB_RESOURCES + DOC_PATH).exists() ? "\n\tSwagger: " + baseUrl + DOC_PATH : "";
+        log.info("\n----------------------------------------------------------\n\tApplication 【{}】 is running!\n\tActive Profiles: {}\n\tLocal: {}/{}\n----------------------------------------------------------", environment.getProperty(APPLICATION_NAME, webApplicationContext.getApplicationName()), profileNames, baseUrl, docs);
     }
 }
