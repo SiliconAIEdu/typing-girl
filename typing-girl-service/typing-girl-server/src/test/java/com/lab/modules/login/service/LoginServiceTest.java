@@ -39,8 +39,10 @@ class LoginServiceTest {
         assertEquals(player.getId(), result.getId());
         String key = LoginConstants.TOKEN_KEY_PREFIX + result.getToken();
         verify(valueOperations).set(key, "17", LoginConstants.TOKEN_IDLE_TIMEOUT);
-        when(valueOperations.getAndExpire(key, LoginConstants.TOKEN_IDLE_TIMEOUT)).thenReturn("17", (String) null);
+        when(valueOperations.getAndExpire(key, LoginConstants.TOKEN_IDLE_TIMEOUT)).thenReturn("17", "17", (String) null);
         assertEquals(17L, loginService.authenticateToken(result.getToken()));
+        when(sysUserService.getPlayer(17L)).thenThrow(new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ResponseStatusException.class, () -> loginService.authenticateToken(result.getToken())).getStatus());
         request.addHeader(LoginConstants.TOKEN_HEADER, result.getToken());
         loginService.logout(request);
         verify(stringRedisTemplate).delete(key);

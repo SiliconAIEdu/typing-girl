@@ -5,7 +5,9 @@ import com.lab.modules.players.constant.PlayerAdminApi;
 import com.lab.modules.players.entity.PlayerAccountEntity;
 import com.lab.modules.players.mapper.PlayerAccountMapper;
 import com.lab.modules.players.params.PlayerAccountParam;
-import com.lab.modules.user.dto.SysSimpleUserDTO;
+import com.lab.modules.players.dto.PlayerAccountDTO;
+import com.lab.modules.players.params.PlayerPageParam;
+import com.lab.modules.players.params.PlayerDeleteParam;
 import com.lab.web.page.*;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -23,8 +25,8 @@ public class PlayerAccountService {
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     /** 按 ID 倒序返回公开账号字段与总数。 */
-    public PageData<SysSimpleUserDTO> page(PageParam param) {
-        IPage<SysSimpleUserDTO> records = playerAccountMapper.pageAccounts(new Page<>(param.getPage(), param.getLimit()));
+    public PageData<PlayerAccountDTO> page(PlayerPageParam param) {
+        IPage<PlayerAccountDTO> records = playerAccountMapper.pageAccounts(new Page<>(param.getPage(), param.getLimit()), param);
         return new PageData<>(records.getRecords(), records.getTotal());
     }
 
@@ -50,10 +52,18 @@ public class PlayerAccountService {
         }
     }
 
+    /** 逻辑删除保留玩家进度，重复删除同一账号不会影响其他数据。 */
+    public void delete(PlayerDeleteParam param) {
+        playerAccountMapper.deleteBatchIds(param.ids());
+    }
+
     /** 按登录名规范创建待持久化的账号资料。 */
     private PlayerAccountEntity account(PlayerAccountParam param) {
         PlayerAccountEntity entity = new PlayerAccountEntity();
         entity.setUsername(param.username().strip());
+        entity.setNickname(param.nickname() == null ? null : param.nickname().strip());
+        entity.setEmail(param.email() == null ? null : param.email().strip());
+        entity.setStatus(param.status());
         return entity;
     }
 

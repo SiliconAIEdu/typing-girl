@@ -60,6 +60,9 @@ public class LoginServiceImpl implements LoginService {
         if (id == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
-        return Long.parseLong(id);
+        long playerId = Long.parseLong(id);
+        // 删除或停用账号后，旧令牌也不能继续访问游戏接口。
+        sysUserService.getPlayer(playerId);
+        return playerId;
     }
 }

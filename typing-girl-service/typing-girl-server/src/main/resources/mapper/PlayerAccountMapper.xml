@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lab.modules.players.mapper.PlayerAccountMapper">
+    <select id="pageAccounts" resultType="com.lab.modules.players.dto.PlayerAccountDTO">
+        SELECT id, username, nickname, email, status FROM player_account
+        WHERE deleted = 0
+        <if test="filter.username != null and filter.username != ''">AND LOCATE(#{filter.username}, username) > 0</if>
+        <if test="filter.nickname != null and filter.nickname != ''">AND LOCATE(#{filter.nickname}, nickname) > 0</if>
+        <if test="filter.email != null and filter.email != ''">AND LOCATE(#{filter.email}, email) > 0</if>
+        <if test="filter.status != null">AND status = #{filter.status}</if>
+        ORDER BY id DESC
+    </select>
+</mapper>
