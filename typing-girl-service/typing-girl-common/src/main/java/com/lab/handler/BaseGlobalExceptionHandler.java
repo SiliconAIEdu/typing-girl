@@ -126,8 +126,8 @@ public class BaseGlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public Result<String> handleUnexpected(Exception ex, HttpServletResponse response) {
         log.error("请求处理失败", ex);
-        // 对外隐藏内部细节。
-        return error(response, HttpStatus.INTERNAL_SERVER_ERROR, "服务内部错误");
+        response.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
+        return new Result<String>().error();
     }
 
     /** 同步设置 HTTP 状态与 Result 业务码。 */
